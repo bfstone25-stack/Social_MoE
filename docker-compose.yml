@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  # 1. Shared blackboard (Decentralized Bus)
+  redis:
+    image: redis:7-alpine
+    container_name: social_moe_redis
+    ports:
+      - "6379:6379"
+
+  # 2. Constitutional Norm Graph (CNG)
+  neo4j:
+    image: neo4j:5.15-enterprise
+    container_name: social_moe_neo4j
+    environment:
+      - NEO4J_ACCEPT_LICENSE_AGREEMENT=yes
+      - NEO4J_AUTH=neo4j/password
+    ports:
+      - "7474:7474" # HTTP console
+      - "7687:7687" # Bolt protocol
+    volumes:
+      - neo4j_data:/data
+
+  # 3. Observability (Tracing)
+  jaeger:
+    image: jaegertracing/all-in-one:1.50
+    container_name: social_moe_jaeger
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686" # Web UI
+      - "4317:4317"   # OTLP gRPC receiver
+
+volumes:
+  neo4j_data:
