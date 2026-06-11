@@ -1,0 +1,76 @@
+apiVersion: ray.io/v1
+kind: RayCluster
+metadata:
+  name: social-moe-ray
+  namespace: default
+spec:
+  rayVersion: "2.10.0"
+  
+  headGroupSpec:
+    replicas: 1
+    rayStartParams:
+      dashboard-host: "0.0.0.0"
+    template:
+      spec:
+        containers:
+        - name: ray-head
+          image: rayproject/ray:2.10.0-py310-cpu
+          ports:
+          - containerPort: 6379
+            name: redis
+          - containerPort: 8265
+            name: dashboard
+          - containerPort: 10001
+            name: ray-client
+          env:
+          - name: RAY_memory
+            value: "4000000000"
+          resources:
+            requests:
+              memory: "4Gi"
+              cpu: "2"
+            limits:
+              memory: "4Gi"
+              cpu: "2"
+          volumeMounts:
+          - name: ray-logs
+            mountPath: /tmp/ray
+        volumes:
+        - name: ray-logs
+          emptyDir: {}
+  
+  workerGroupSpecs:
+  - groupName: gpu-workers
+    replicas: 2
+    minReplicas: 1
+    maxReplicas: 4
+    rayStartParams:
+      num-gpus: "1"
+    template:
+      spec:
+        containers:
+        - name: ray-worker
+          image: rayproject/ray:2.10.0-py310
+          resources:
+            requests:
+              nvidia.com/gpu: "1"
+              memory: "8Gi"
+              cpu: "2"
+            limits:
+              nvidia.com/gpu: "1"
+              memory: "8Gi"
+              cpu: "4"
+          volumeMounts:
+          - name: shared-memory
+            mountPath: /dev/shm
+        volumes:
+        - name: shared-memory
+          emptyDir:
+            medium: Memory
+            sizeLimit: 2Gi
+        nodeSelector:
+          kubernetes.io/gpu: "true"
+  
+  autoscalerOptions:
+    upscalingMode: AGGRESSIVE
+    idleTimeoutSeconds: 60

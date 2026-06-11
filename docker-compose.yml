@@ -1,35 +1,133 @@
 version: '3.8'
 
 services:
-  # 1. Shared blackboard (Decentralized Bus)
+  # PostgreSQL - primary database for MLflow and experiments
+  postgres:
+    image: postgres:15-alpine
+    container_name: social-moe-postgres
+    environment:
+      POSTGRES_USER: social_moe
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me}
+      POSTGRES_DB: social_moe
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U social_moe"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - social-moe-net
+
+  # Redis - cache and message queue
   redis:
     image: redis:7-alpine
-    container_name: social_moe_redis
+    container_name: social-moe-redis
     ports:
       - "6379:6379"
-
-  # 2. Constitutional Norm Graph (CNG)
-  neo4j:
-    image: neo4j:5.15-enterprise
-    container_name: social_moe_neo4j
-    environment:
-      - NEO4J_ACCEPT_LICENSE_AGREEMENT=yes
-      - NEO4J_AUTH=neo4j/password
-    ports:
-      - "7474:7474" # HTTP console
-      - "7687:7687" # Bolt protocol
+    command: redis-server --appendonly yes
     volumes:
-      - neo4j_data:/data
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - social-moe-net
 
-  # 3. Observability (Tracing)
-  jaeger:
-    image: jaegertracing/all-in-one:1.50
-    container_name: social_moe_jaeger
+  # MinIO - S3-compatible object storage
+  minio:
+    image: minio/minio:latest
+    container_name: social-moe-minio
     environment:
-      - COLLECTOR_OTLP_ENABLED=true
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
     ports:
-      - "16686:16686" # Web UI
-      - "4317:4317"   # OTLP gRPC receiver
+      - "9000:9000"
+      - "9001:9001"
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - social-moe-net
+
+  # Jaeger - distributed tracing
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: social-moe-jaeger
+    environment:
+      COLLECTOR_ZIPKIN_HOST_PORT: ":9411"
+    ports:
+      - "6831:6831/udp"
+      - "16686:16686"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:16686"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - social-moe-net
+
+  # Prometheus - metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: social-moe-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - social-moe-net
+
+  # Grafana - visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: social-moe-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - social-moe-net
+
+  # MLflow - experiment tracking
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:latest
+    container_name: social-moe-mlflow
+    environment:
+      MLFLOW_BACKEND_STORE_URI: postgresql://social_moe:${DB_PASSWORD:-change-me}@postgres:5432/social_moe
+      MLFLOW_DEFAULT_ARTIFACT_ROOT: s3://social-moe-artifacts
+    ports:
+      - "5001:5000"
+    depends_on:
+      - postgres
+    networks:
+      - social-moe-net
 
 volumes:
-  neo4j_data:
+  postgres_data:
+  redis_data:
+  minio_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  social-moe-net:
+    driver: bridge

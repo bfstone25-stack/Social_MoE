@@ -1,0 +1,182 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: social-moe-gateway
+  namespace: default
+  labels:
+    app: social-moe-gateway
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: social-moe-gateway
+  template:
+    metadata:
+      labels:
+        app: social-moe-gateway
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8001"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: social-moe
+      imagePullSecrets:
+        - name: ghcr-secret
+      containers:
+      - name: gateway
+        image: ghcr.io/yourusername/social-moe-gateway:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8000
+          protocol: TCP
+        - name: metrics
+          containerPort: 8001
+          protocol: TCP
+        
+        env:
+        - name: ENV
+          valueFrom:
+            configMapKeyRef:
+              name: social-moe-config
+              key: ENV
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: social-moe-config
+              key: LOG_LEVEL
+        - name: API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: social-moe-secrets
+              key: API_KEY
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: social-moe-secrets
+              key: SECRET_KEY
+        - name: S3_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: social-moe-secrets
+              key: S3_ACCESS_KEY
+        - name: S3_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: social-moe-secrets
+              key: S3_SECRET_KEY
+        - name: REDIS_HOST
+          valueFrom:
+            secretKeyRef:
+              name: social-moe-secrets
+              key: REDIS_HOST
+        - name: DB_HOST
+          valueFrom:
+            secretKeyRef:
+              name: social-moe-secrets
+              key: DB_HOST
+        
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 2
+        
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: social-moe-gateway
+  namespace: default
+  labels:
+    app: social-moe-gateway
+spec:
+  type: ClusterIP
+  selector:
+    app: social-moe-gateway
+  ports:
+  - name: http
+    port: 8000
+    targetPort: http
+    protocol: TCP
+  - name: metrics
+    port: 8001
+    targetPort: metrics
+    protocol: TCP
+
+---
+apiVersion: autoscaling.k8s.io/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: social-moe-gateway-hpa
+  namespace: default
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: social-moe-gateway
+  minReplicas: 3
+  maxReplicas: 8
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+      - type: Percent
+        value: 50
+        periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+      - type: Percent
+        value: 100
+        periodSeconds: 15
+      - type: Pods
+        value: 2
+        periodSeconds: 15
+      selectPolicy: Max
