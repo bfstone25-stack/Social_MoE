@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.venv312/bin/python -c \"import ray; import fastapi; import uvicorn\")",
+      "Bash(.venv312/bin/pip install *)",
+      "Bash(.venv312/bin/python -c \"import ray; import fastapi; print\\('OK'\\)\")",
+      "Bash(.venv312/bin/python -m pytest tests/test_agent.py -x)",
+      "Bash(find /Users/blazefrankstone -name \"pytest\" -type f 2>/dev/null | head -5 && which pytest 2>/dev/null)",
+      "Read(//Users/blazefrankstone/**)",
+      "Bash(pip show *)",
+      "Bash(python3 -m pytest --version)",
+      "Bash(export CLAUDE_CODE_TMPDIR=/Users/blazefrankstone/tmp)",
+      "Bash(mkdir -p /Users/blazefrankstone/tmp)",
+      "Bash(ls /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(rm -rf /private/tmp/claude-501/-Users-blazefrankstone-Projects-Social-MoE/)",
+      "Bash(mkdir -p /private/tmp/claude-501/-Users-blazefrankstone-Projects-Social-MoE/)",
+      "Bash(find /usr /opt/homebrew -name \"pytest\" 2>/dev/null | head -5; find /Users/blazefrankstone -name \"pytest\" -not -path \"*/Social_MoE/*\" 2>/dev/null | head -5)",
+      "Read(//usr/**)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/pytest /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/_pytest /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/pytest-*.dist-info -r /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp /Users/blazefrankstone/Projects/RLS/.venv312/bin/pytest /Users/blazefrankstone/Projects/Social_MoE/.venv312/bin/pytest)",
+      "Bash(.venv312/bin/python -m pytest tests/test_agent.py -x 2>&1 | head -30 > /tmp/test_out.txt; cat /tmp/test_out.txt)",
+      "Read(//tmp/**)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/pluggy /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/pluggy-*.dist-info /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/iniconfig* /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/packaging /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/packaging-*.dist-info /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(rm -rf /private/tmp/claude-501/)",
+      "Bash(mkdir -p /private/tmp/claude-501/)",
+      "Bash(ls /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/ | grep \"^py\" > /tmp/rls_packages.txt; cat /tmp/rls_packages.txt)",
+      "Bash(cp /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/py.py /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/pygments /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/pygments-*.dist-info /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/pyparsing /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(cp -r /Users/blazefrankstone/Projects/RLS/.venv312/lib/python3.12/site-packages/pyparsing-*.dist-info /Users/blazefrankstone/Projects/Social_MoE/.venv312/lib/python3.12/site-packages/)",
+      "Bash(PYTHONPATH=/Users/blazefrankstone/Projects/Social_MoE /Users/blazefrankstone/Projects/RLS/.venv312/bin/pytest tests/test_agent.py -x)"
+    ],
+    "additionalDirectories": [
+      "/tmp"
+    ]
+  }
+}

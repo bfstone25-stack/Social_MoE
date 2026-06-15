@@ -1,132 +1,34 @@
 version: '3.8'
 
+# Social-MoE docker-compose — project-specific services only.
+# Shared infra (Redis, MinIO, MLflow, Grafana, Prometheus, Jaeger,
+# Jenkins, Airflow) lives in ~/Projects/shared-infra.
+#
+# Isolation in shared services:
+#   Redis    → DB 4
+#   MinIO    → bucket: social-moe
+#   MLflow   → experiment: social-moe
+#   Postgres → database: social_moe (in shared-infra postgres)
+
 services:
-  # PostgreSQL - primary database for MLflow and experiments
-  postgres:
-    image: postgres:15-alpine
-    container_name: social-moe-postgres
+
+  # ── Social-MoE API ────────────────────────────────────────────────────────
+  api:
+    build: .
+    container_name: social-moe-api
+    env_file: .env
+    ports:
+      - "8020:8000"   # API
+      - "8005:8005"   # Prometheus metrics → shared prometheus scrapes :8005
     environment:
-      POSTGRES_USER: social_moe
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me}
-      POSTGRES_DB: social_moe
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U social_moe"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      REDIS_URL: "redis://host.docker.internal:6379/4"
+      DATABASE_URL: "postgresql://admin:password@host.docker.internal:5432/social_moe"
+      MLFLOW_TRACKING_URI: "http://host.docker.internal:5000"
+      S3_ENDPOINT: "http://host.docker.internal:9000"
+      JAEGER_ENDPOINT: "http://host.docker.internal:4317"
+    depends_on: []
     networks:
       - social-moe-net
-
-  # Redis - cache and message queue
-  redis:
-    image: redis:7-alpine
-    container_name: social-moe-redis
-    ports:
-      - "6379:6379"
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - social-moe-net
-
-  # MinIO - S3-compatible object storage
-  minio:
-    image: minio/minio:latest
-    container_name: social-moe-minio
-    environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    command: server /data --console-address ":9001"
-    volumes:
-      - minio_data:/data
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - social-moe-net
-
-  # Jaeger - distributed tracing
-  jaeger:
-    image: jaegertracing/all-in-one:latest
-    container_name: social-moe-jaeger
-    environment:
-      COLLECTOR_ZIPKIN_HOST_PORT: ":9411"
-    ports:
-      - "6831:6831/udp"
-      - "16686:16686"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:16686"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - social-moe-net
-
-  # Prometheus - metrics collection
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: social-moe-prometheus
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
-      - prometheus_data:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-    networks:
-      - social-moe-net
-
-  # Grafana - visualization
-  grafana:
-    image: grafana/grafana:latest
-    container_name: social-moe-grafana
-    environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
-    ports:
-      - "3000:3000"
-    volumes:
-      - grafana_data:/var/lib/grafana
-    depends_on:
-      - prometheus
-    networks:
-      - social-moe-net
-
-  # MLflow - experiment tracking
-  mlflow:
-    image: ghcr.io/mlflow/mlflow:latest
-    container_name: social-moe-mlflow
-    environment:
-      MLFLOW_BACKEND_STORE_URI: postgresql://social_moe:${DB_PASSWORD:-change-me}@postgres:5432/social_moe
-      MLFLOW_DEFAULT_ARTIFACT_ROOT: s3://social-moe-artifacts
-    ports:
-      - "5001:5000"
-    depends_on:
-      - postgres
-    networks:
-      - social-moe-net
-
-volumes:
-  postgres_data:
-  redis_data:
-  minio_data:
-  prometheus_data:
-  grafana_data:
 
 networks:
   social-moe-net:
