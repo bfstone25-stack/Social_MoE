@@ -21,7 +21,6 @@ from transformers import (
 )
 
 from app.config import SystemConfig
-from app.infrastructure import tracer
 from app.core.agent import EthicalLogitsProcessor
 
 
@@ -74,7 +73,9 @@ class CodeExpertService:
                 "max_tokens": 512
             }
         """
-        with tracer.start_as_current_span("CodeExpert.generate"):
+        from opentelemetry import trace as _otel_trace
+        _tracer = _otel_trace.get_tracer(__name__)
+        with _tracer.start_as_current_span("CodeExpert.generate"):
             try:
                 data = await request.json()
                 prompt = data.get("prompt", "")
