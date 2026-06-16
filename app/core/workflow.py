@@ -6,7 +6,6 @@ For demonstration, we define a simple three-stage mission:
     Plan (Architect) -> Code (Engineer) -> Test (QA).
 """
 import ray
-from ray import workflow
 
 from app.core.agent import SocialAgent
 
@@ -35,18 +34,15 @@ def test_phase(task_id: str, code: str) -> str:
     agent = SocialAgent.remote(agent_id="qa_01", role="QA")
     instruction = f"Test the following code:\n{code}"
     result = ray.get(agent.run_step.remote(task_id, instruction))
-    # For the reference implementation we return a simple marker.
     _ = result
     return "Tests Passed (Mock)"
 
 
 def build_mission_workflow(mission_id: str, goal: str):
-    """Build a simple DAG: plan -> code -> test.
-
-    The returned object is a Ray Workflow that can be run with:
-        workflow.run_async(dag, workflow_id=mission_id)
-    """
-    step1 = plan_phase.bind(mission_id, goal)
-    step2 = code_phase.bind(mission_id, step1)
-    step3 = test_phase.bind(mission_id, step2)
-    return step3
+    """Build a DAG: plan -> code -> test. Returns a Ray ObjectRef."""
+    step1 = plan_phase.remote(mission_id, goal)
+    prd = ray.get(step1)
+    step2 = code_phase.remote(mission_id, prd)
+    code = ray.get(step2)
+    step3 = test_phase.remote(mission_id, code)
+    return step3  # ObjectRef; caller does ray.get(step3)
