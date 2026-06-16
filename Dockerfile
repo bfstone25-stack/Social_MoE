@@ -3,13 +3,18 @@ FROM python:3.12-slim AS deps
 WORKDIR /build
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \
+ && pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
  && pip install --no-cache-dir \
-        torch --extra-index-url https://download.pytorch.org/whl/cu121 \
- && pip install --no-cache-dir -r requirements.txt --ignore-requires-python \
- && pip install --no-cache-dir \
-        'langgraph>=1.2.0' \
         'ray[serve]>=2.44.0' \
-        fastapi uvicorn aiohttp
+        'langgraph>=1.2.0' \
+        fastapi uvicorn aiohttp \
+        numpy redis \
+        neo4j \
+        opentelemetry-api opentelemetry-sdk \
+        'opentelemetry-exporter-otlp-proto-grpc' \
+        opentelemetry-instrumentation-fastapi \
+        mlflow \
+        transformers sentencepiece accelerate
 
 FROM python:3.12-slim
 
