@@ -87,7 +87,7 @@ def train_expert(name, cfg):
     print(f"Dataset: {len(ds)} samples")
 
     sft_cfg = SFTConfig(
-        output_dir=output_dir, max_steps=150,
+        output_dir=output_dir, max_steps=6 if SMOKE else 150,
         per_device_train_batch_size=1, gradient_accumulation_steps=16,
         learning_rate=2e-4, fp16=False, bf16=False,
         logging_steps=10, save_steps=150,
