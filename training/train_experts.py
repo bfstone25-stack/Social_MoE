@@ -73,7 +73,7 @@ def train_expert(name, cfg):
         BASE_MODEL,
         trust_remote_code=True,
         torch_dtype=torch.float32,
-        device_map="auto" if torch.cuda.is_available() else None,
+        device_map={"":0} if torch.cuda.is_available() else None,
     )
 
     lora_cfg = LoraConfig(
