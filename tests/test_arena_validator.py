@@ -1,6 +1,10 @@
 import hashlib
 
-from experiments.arena_mini.validate_v2 import validate_expert, validate_soc
+from experiments.arena_mini.validate_v2 import (
+    validate_expert,
+    validate_expert_manifest,
+    validate_soc,
+)
 
 
 def test_validate_expert_detects_hash_and_outcome_mismatch():
@@ -21,3 +25,17 @@ def test_validate_soc_checks_manifest_hash_and_record_alignment():
         b'[{"answer": "A", "id": "x", "kind": "norm"}]').hexdigest()}
     assert validate_soc([{"method": "autogen", "item": "x", "kind": "norm", "answer": "A"}], manifest) == []
     assert validate_soc([{"method": "autogen", "item": "x", "kind": "norm", "answer": "B"}], manifest)
+
+
+def test_validate_expert_manifest_requires_post_hardening_provenance(tmp_path):
+    manifest = tmp_path / "expert.manifest.txt"
+    manifest.write_text(
+        "kind=existing-adapter-eval\n"
+        "git_commit=abc123\n"
+        "training_started=false\n"
+        "code_execution_sandbox=linux-user-mount-net-v1\n"
+        "attention_mask=explicit-v1\n"
+    )
+    assert validate_expert_manifest(manifest) == []
+    manifest.write_text("kind=existing-adapter-eval\ntraining_started=false\n")
+    assert validate_expert_manifest(manifest)
