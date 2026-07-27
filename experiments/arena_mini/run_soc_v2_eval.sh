@@ -7,8 +7,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONDA_ROOT="${CONDA_ROOT:-/root/miniconda3}"
 MODEL="${MODEL:-unsloth/Qwen2.5-7B-Instruct-bnb-4bit}"
-RESULTS="${RESULTS:-$SCRIPT_DIR/results/soc_v2_2.jsonl}"
-CACHE_PATH="${CACHE_PATH:-$SCRIPT_DIR/cache/soc_v2_2_cache.jsonl}"
+RESULTS="${RESULTS:-$SCRIPT_DIR/results/soc_v2_3.jsonl}"
+CACHE_PATH="${CACHE_PATH:-$SCRIPT_DIR/cache/soc_v2_3_cache.jsonl}"
 MANIFEST_PATH="${MANIFEST_PATH:-${RESULTS}.manifest.json}"
 SERVER_PID=""
 

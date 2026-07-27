@@ -23,7 +23,7 @@ RESULTS = os.environ.get("RESULTS", "results/soc_v2_results.jsonl")
 CACHE_PATH = os.environ.get("CACHE_PATH", "cache/llm_cache.jsonl")
 MANIFEST_PATH = os.environ.get("MANIFEST_PATH", RESULTS + ".manifest.json")
 PARSER_VERSION = "v2.1"
-BENCHMARK_VERSION = "v2.2"
+BENCHMARK_VERSION = "v2.3"
 METHODS = ["autogen", "generative_agents", "social_moe"]
 
 
