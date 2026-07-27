@@ -98,16 +98,26 @@ class Handler(BaseHTTPRequestHandler):
             _set_adapter(adapter)
             if seed is not None:
                 torch.manual_seed(int(seed))
-            ids = tok.apply_chat_template(
-                msgs, add_generation_prompt=True, return_tensors="pt"
-            ).to("cuda")
+            encoded = tok.apply_chat_template(
+                msgs, add_generation_prompt=True, return_tensors="pt", return_dict=True,
+            )
+            # Qwen's pad token is its EOS token.  Passing an explicit mask is
+            # therefore required: Transformers cannot infer padding from IDs
+            # and otherwise emits a reliability warning / may attend wrongly.
+            ids = encoded["input_ids"].to("cuda")
+            attention_mask = encoded.get("attention_mask")
+            if attention_mask is None:
+                attention_mask = torch.ones_like(ids)
+            else:
+                attention_mask = attention_mask.to("cuda")
             truncated = False
             if ids.shape[1] > PROMPT_CAP:
                 ids = ids[:, -PROMPT_CAP:]
+                attention_mask = attention_mask[:, -PROMPT_CAP:]
                 truncated = True
                 STATS["truncations"] += 1
             out = model.generate(
-                ids, max_new_tokens=max_tokens,
+                input_ids=ids, attention_mask=attention_mask, max_new_tokens=max_tokens,
                 temperature=max(temp, 1e-4), do_sample=temp > 0, top_p=0.9,
                 pad_token_id=tok.eos_token_id,
             )

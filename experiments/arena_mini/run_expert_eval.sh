@@ -7,8 +7,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONDA_ROOT="${CONDA_ROOT:-/root/miniconda3}"
 MODEL="${MODEL:-unsloth/Qwen2.5-7B-Instruct-bnb-4bit}"
-RESULTS="${RESULTS:-$SCRIPT_DIR/results/eng_expert_v4.jsonl}"
-CACHE_PATH="${CACHE_PATH:-$SCRIPT_DIR/cache/eng_expert_v4_cache.jsonl}"
+RESULTS="${RESULTS:-$SCRIPT_DIR/results/eng_expert_v5.jsonl}"
+CACHE_PATH="${CACHE_PATH:-$SCRIPT_DIR/cache/eng_expert_v5_cache.jsonl}"
 MANIFEST_PATH="${MANIFEST_PATH:-${RESULTS}.manifest.txt}"
 ADAPTER_A="${ADAPTER_A:-$HOME/models/lora/arena-expert-a}"
 ADAPTER_B="${ADAPTER_B:-$HOME/models/lora/arena-expert-b}"
@@ -38,6 +38,7 @@ if [ ! -f "$MANIFEST_PATH" ]; then
     printf 'adapter_a=%s\n' "$ADAPTER_A"
     printf 'adapter_b=%s\n' "$ADAPTER_B"
     printf 'code_execution_sandbox=linux-user-mount-net-v1\n'
+    printf 'attention_mask=explicit-v1\n'
     printf 'started_at=%s\n' "$(date --iso-8601=seconds)"
     printf 'training_started=false\n'
   } > "$MANIFEST_PATH"

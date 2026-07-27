@@ -192,7 +192,7 @@ def soc_section(rows):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--expert", default="results/eng_expert_v4.jsonl")
+    parser.add_argument("--expert", default="results/eng_expert_v5.jsonl")
     parser.add_argument("--eng", action="append", default=[],
                         help="bare-backbone ENG JSONL (repeatable: main, recovery, robust)")
     parser.add_argument("--soc", default="results/soc_v2_2.jsonl")
