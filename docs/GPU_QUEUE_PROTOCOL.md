@@ -1,13 +1,14 @@
 # GPU queue protocol
 
-Social-MoE experiments share a single Windows/Pop GPU with other projects.
+Social-MoE experiments share the Windows WSL GPU with other projects.  Pop is
+reserved for production inference and must not run experiment queue workers.
 Every GPU-consuming session must queue work instead of directly starting a
 long-lived process.
 
 ## Rules
 
 1. The queue is FIFO and is stored at
-   `$HOME/Projects/apps-suite/ops/queue.txt` on the GPU host.
+   `/root/projects/apps-suite/ops/queue.txt` on the Windows WSL GPU host.
 2. A job has a bounded lease. The default is 45 minutes, matching the observed
    upper bound for prior GPU tasks; use a 10–15 minute lease for diagnostic or
    pilot runs.
@@ -18,21 +19,20 @@ long-lived process.
 5. This round is eval-only. `arena_night_v2.sh` does not train unless
    `RUN_EXPERT_TRAINING=1` is explicitly supplied.
 
-## On the GPU host
+## On the Windows WSL GPU host
 
-Install `scripts/run_gpu_queue_once.sh` alongside the shared queue runner and
-invoke it from a systemd timer or cron every 5–10 minutes. The worker first
-checks GPU utilization and memory, so it does not preempt a running inference
-service.
+Install `infra/systemd/social-moe-wsl-gpu-queue.{service,timer}` under
+`/etc/systemd/system/`, run `systemctl daemon-reload`, then enable the timer
+with `systemctl enable --now social-moe-wsl-gpu-queue.timer`. The worker first
+checks GPU utilization and memory, so it does not preempt a running task.
 
 Queue the current eval-only arena run with:
 
 ```bash
-cd /home/frankstone/Projects/Social_MoE
+cd /root/projects/Social_MoE
 ./scripts/enqueue_gpu_eval.sh 45 \
-  'cd /home/frankstone/Projects/Social_MoE/experiments/arena_mini && ./arena_night_v2.sh'
+  'cd /root/projects/Social_MoE/experiments/arena_mini && ./arena_night_v2.sh'
 ```
 
-The current host has a `llama-server` using roughly 7 GB of VRAM. Until that
-process releases the GPU (or an operator deliberately stops it), the worker
-will log `SKIP: GPU busy` and leave the queue unchanged.
+Until the active task releases the GPU (or an operator deliberately stops it),
+the worker logs `SKIP: GPU busy` and leaves the queue unchanged.

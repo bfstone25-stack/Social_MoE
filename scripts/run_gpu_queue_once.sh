@@ -7,8 +7,13 @@
 # failure stays at the head for human diagnosis instead of being silently lost.
 set -euo pipefail
 
-QUEUE_FILE="${GPU_QUEUE_FILE:-$HOME/Projects/apps-suite/ops/queue.txt}"
-LOG_FILE="${GPU_QUEUE_LOG:-$HOME/Projects/apps-suite/ops/queue.log}"
+if [ -d "$HOME/projects/apps-suite/ops" ]; then
+  DEFAULT_QUEUE_DIR="$HOME/projects/apps-suite/ops"
+else
+  DEFAULT_QUEUE_DIR="$HOME/Projects/apps-suite/ops"
+fi
+QUEUE_FILE="${GPU_QUEUE_FILE:-$DEFAULT_QUEUE_DIR/queue.txt}"
+LOG_FILE="${GPU_QUEUE_LOG:-$DEFAULT_QUEUE_DIR/queue.log}"
 DEFAULT_LEASE_MINUTES="${GPU_DEFAULT_LEASE_MINUTES:-45}"
 BUSY_UTILIZATION="${GPU_BUSY_UTILIZATION:-15}"
 BUSY_MEMORY_MB="${GPU_BUSY_MEMORY_MB:-1500}"

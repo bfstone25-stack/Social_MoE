@@ -4,13 +4,17 @@
 # 本轮默认只做 eval；训练与依赖新 adapter 的专家臂仅在显式授权时启用：
 #   RUN_EXPERT_TRAINING=1 ./arena_night_v2.sh
 RUN_EXPERT_TRAINING="${RUN_EXPERT_TRAINING:-0}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ARENA_DIR="${ARENA_DIR:-$SCRIPT_DIR}"
+CONDA_ROOT="${CONDA_ROOT:-/root/miniconda3}"
+WIN_LLM_SERVICE="${WIN_LLM_SERVICE:-win-llm}"
 exec 9>/tmp/arena_night.lock
 flock -n 9 || { echo "[arena] 已有实例在跑, 退出"; exit 0; }
 
-LOG=/root/arena_mini/arena_night.log
-D=/root/arena_mini
+LOG="${ARENA_LOG:-$ARENA_DIR/arena_night.log}"
+D="$ARENA_DIR"
 cd $D
-source /root/miniconda3/bin/activate && conda activate unsloth
+source "$CONDA_ROOT/bin/activate" && conda activate unsloth
 export PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1
 
 echo "[arena-v2] $(date '+%m-%d %H:%M') 排队等训练收工..." >> "$LOG"
@@ -18,8 +22,8 @@ while pgrep -f "train_app.py" >/dev/null || pgrep -f "night_runner.sh" >/dev/nul
   sleep 120
 done
 echo "[arena-v2] $(date '+%m-%d %H:%M') 接卡(yield 协议)" >> "$LOG"
-systemctl stop win-llm 2>/dev/null
-restore() { pkill -f llm_server.py 2>/dev/null; systemctl start win-llm 2>/dev/null
+systemctl stop "$WIN_LLM_SERVICE" 2>/dev/null
+restore() { pkill -f llm_server.py 2>/dev/null; systemctl start "$WIN_LLM_SERVICE" 2>/dev/null
             echo "[arena-v2] $(date '+%m-%d %H:%M') win-llm 已恢复" >> "$LOG"; }
 trap restore EXIT
 sleep 5
