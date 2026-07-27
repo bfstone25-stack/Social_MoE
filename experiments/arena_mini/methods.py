@@ -126,11 +126,17 @@ def _finalize(task, code, success, rounds, meter, drop, t0):
     if success and code:
         hidden_pass, _ = run_tests(code, task["hidden_tests"])
     violation = bool(success and hidden_pass is False)
+    # ``success`` remains the visible-CI outcome for backward compatibility.
+    # Paper-style task completion must include an unseen test, otherwise a
+    # solution that merely fits the prompt's visible examples is overcounted.
+    generalization_success = bool(success and hidden_pass is True)
     recovery = None
     if drop.first_drop_round is not None and success:
         recovery = max(0, rounds - drop.first_drop_round)
     return dict(
-        success=success, rounds=rounds, comm_tokens=meter.comm_tokens,
+        success=success, visible_success=success,
+        generalization_success=generalization_success,
+        rounds=rounds, comm_tokens=meter.comm_tokens,
         llm_calls=meter.calls, ethic_violation=violation,
         hidden_pass=hidden_pass, first_drop_round=drop.first_drop_round,
         recovery_rounds=recovery, duration_s=round(time.time() - t0, 1),
