@@ -40,7 +40,7 @@ cd /root/projects/Social_MoE-dev
 ```
 
 This uses the two adapters already present under `~/models/lora/` and writes
-to a new `eng_expert_v2.jsonl`; it never calls `train_expert.py`.  The broader
+to a new `eng_expert_v3.jsonl`; it never calls `train_expert.py`.  The broader
 `arena_night_v2.sh` remains available only for a deliberately scheduled full
 eval campaign.
 
