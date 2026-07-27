@@ -198,7 +198,7 @@ def main():
                         help="planned episodes per expert method; 24 = 12 tasks × 2 seeds")
     parser.add_argument("--eng", action="append", default=[],
                         help="bare-backbone ENG JSONL (repeatable: main, recovery, robust)")
-    parser.add_argument("--soc", default="results/soc_v2_2.jsonl")
+    parser.add_argument("--soc", default="results/soc_v2_3.jsonl")
     parser.add_argument("--output", default="results/REPORT_V2.md")
     args = parser.parse_args()
     lines = ["# Social-Arena-Mini v2 replication report", "",
