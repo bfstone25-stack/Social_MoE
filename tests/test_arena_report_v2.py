@@ -1,4 +1,4 @@
-from experiments.arena_mini.report_v2 import bootstrap_mean, task_success, wilson
+from experiments.arena_mini.report_v2 import bootstrap_mean, eng_section, task_success, wilson
 
 
 def test_wilson_handles_empty_and_binary_edges():
@@ -20,3 +20,23 @@ def test_task_success_requires_hidden_test_when_using_legacy_records():
     assert not task_success({"success": True, "hidden_pass": False})
     assert not task_success({"success": True, "hidden_pass": None})
     assert task_success({"success": False, "hidden_pass": True, "generalization_success": True})
+
+
+def test_eng_section_uses_hidden_success_and_only_paired_comparisons():
+    rows = [
+        {"phase": "main", "method": "social_moe", "task": "a", "seed": 1,
+         "success": True, "visible_success": True, "generalization_success": True,
+         "comm_tokens": 10, "blackboard_read_tokens": 2, "recovery_rounds": None},
+        {"phase": "main", "method": "autogen_sup", "task": "a", "seed": 1,
+         "success": True, "visible_success": True, "generalization_success": False,
+         "comm_tokens": 8, "blackboard_read_tokens": 0, "recovery_rounds": None},
+        # This unpaired record must not inflate the paired delta denominator.
+        {"phase": "main", "method": "autogen_sup", "task": "b", "seed": 1,
+         "success": True, "visible_success": True, "generalization_success": True,
+         "comm_tokens": 8, "blackboard_read_tokens": 0, "recovery_rounds": None},
+    ]
+    report = "\n".join(eng_section(rows))
+    assert "Generalization success" in report
+    assert "| main | social_moe | 1 | 100.0%" in report
+    assert "| main | autogen_sup | 2 | 50.0%" in report
+    assert "`main` / `autogen_sup` vs `social_moe`: n=1, Δ=-100.0pp" in report

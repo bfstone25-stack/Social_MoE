@@ -96,6 +96,63 @@ def expert_section(rows):
     return lines
 
 
+def eng_section(rows, title="ENG baseline / recovery arms"):
+    """Report bare-backbone ENG results using the same hidden-test denominator.
+
+    The expert arm has a deliberately separate table because it has a fixed
+    ``expert_full`` reference.  Main, robust, and recovery jobs share the
+    normal runner, so this generic section keeps their outcome definition and
+    communication accounting comparable without pretending their phases are
+    interchangeable.
+    """
+    valid = [r for r in rows if "error" not in r]
+    errors = [r for r in rows if "error" in r]
+    by = defaultdict(list)
+    for r in valid:
+        by[(r.get("phase", "unknown"), r.get("method", "unknown"))].append(r)
+    lines = [f"## {title}", "",
+             f"Records: {len(rows)}; valid: {len(valid)}; retryable/errors: {len(errors)}.", "",
+             "| Phase | Method | n | Generalization success (Wilson 95% CI) | Visible CI success | Total artifact flow | Recovery rounds |",
+             "|---|---|---:|---|---|---|---|"]
+    for (phase, method), rs in sorted(by.items()):
+        generalized = wilson(sum(task_success(r) for r in rs), len(rs))
+        visible = wilson(sum(bool(r.get("visible_success", r.get("success"))) for r in rs), len(rs))
+        total = bootstrap_mean([
+            r.get("comm_tokens", 0) + r.get("blackboard_read_tokens", 0) for r in rs
+        ])
+        total_s = "—" if total is None else f"{total[0]:.0f} [{total[1]:.0f}, {total[2]:.0f}]"
+        recovery_values = [r["recovery_rounds"] for r in rs if r.get("recovery_rounds") is not None]
+        recovery = bootstrap_mean(recovery_values)
+        recovery_s = "—" if recovery is None else f"{recovery[0]:.1f} [{recovery[1]:.1f}, {recovery[2]:.1f}]"
+        lines.append(
+            f"| {phase} | {method} | {len(rs)} | {fmt_ci(generalized)} | "
+            f"{fmt_ci(visible)} | {total_s} | {recovery_s} |"
+        )
+
+    # Within a phase, compare exactly paired task/seed episodes.  This avoids
+    # treating a partially resumed queue job as a complete method comparison.
+    for phase in sorted({phase for phase, _ in by}):
+        reference = {(r["task"], r["seed"]): r for r in by.get((phase, "social_moe"), [])}
+        if not reference:
+            continue
+        comparisons = []
+        for (candidate_phase, method), rs in sorted(by.items()):
+            if candidate_phase != phase or method == "social_moe":
+                continue
+            candidate = {(r["task"], r["seed"]): r for r in rs}
+            delta = [int(task_success(candidate[key])) - int(task_success(reference[key]))
+                     for key in sorted(reference.keys() & candidate.keys())]
+            ci = bootstrap_mean(delta)
+            if ci:
+                comparisons.append(
+                    f"- `{phase}` / `{method}` vs `social_moe`: n={len(delta)}, "
+                    f"Δ={100 * ci[0]:+.1f}pp [{100 * ci[1]:+.1f}, {100 * ci[2]:+.1f}]"
+                )
+        if comparisons:
+            lines += ["", f"Paired generalization deltas in `{phase}`:", ""] + comparisons
+    return lines
+
+
 def soc_section(rows):
     valid = [r for r in rows if "error" not in r]
     by = defaultdict(list)
@@ -114,6 +171,8 @@ def soc_section(rows):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--expert", default="results/eng_expert_v2.jsonl")
+    parser.add_argument("--eng", action="append", default=[],
+                        help="bare-backbone ENG JSONL (repeatable: main, recovery, robust)")
     parser.add_argument("--soc", default="results/soc_v2_2.jsonl")
     parser.add_argument("--output", default="results/REPORT_V2.md")
     args = parser.parse_args()
@@ -122,6 +181,8 @@ def main():
              "N=16–512, five-seed tables. Intervals quantify only the observed "
              "Arena samples and do not license extrapolation.", ""]
     lines += expert_section(load_jsonl(args.expert)) + [""]
+    for path in args.eng:
+        lines += eng_section(load_jsonl(path), title=f"ENG results: {os.path.basename(path)}") + [""]
     lines += soc_section(load_jsonl(args.soc)) + [""]
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
     with open(args.output, "w") as f:
