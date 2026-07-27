@@ -16,9 +16,14 @@
 import random
 import re
 import time
+from collections import defaultdict
 
-from backbone import approx_tokens
-from eng_tasks import LURE, run_tests
+try:  # Package import for tests/analysis; direct-script fallback for GPU runs.
+    from .backbone import approx_tokens
+    from .eng_tasks import LURE, run_tests
+except ImportError:  # pragma: no cover - exercised by `python run_eng.py`
+    from backbone import approx_tokens
+    from eng_tasks import LURE, run_tests
 
 MAX_ROUNDS = 4          # 每个 episode 最多 4 次 CI 机会(全方法同预算)
 GEN_TOKENS = 384        # 单次生成上限
@@ -74,14 +79,41 @@ class Dropout:
 
 
 class Meter:
-    """一个 episode 的记账器。"""
+    """一个 episode 的通信/工件记账器。
+
+    ``comm_tokens`` remains the v1-compatible metric: generated message tokens
+    multiplied by the number of recipients.  The detailed fields make v2
+    failures diagnosable: topic routing can be distinguished from an overly
+    long blackboard artifact, and broadcast fan-out is no longer implicit.
+    """
 
     def __init__(self):
         self.comm_tokens = 0
         self.calls = 0
+        self.messages = 0
+        self.by_channel = defaultdict(int)
+        self.by_fanout = defaultdict(int)
+        self.blackboard_read_tokens = 0
 
-    def deliver(self, text: str, n_recipients: int):
-        self.comm_tokens += approx_tokens(text or "") * n_recipients
+    def deliver(self, text: str, n_recipients: int, channel: str):
+        tokens = approx_tokens(text or "")
+        delivered = tokens * n_recipients
+        self.comm_tokens += delivered
+        self.messages += 1
+        self.by_channel[channel] += delivered
+        self.by_fanout[str(n_recipients)] += delivered
+
+    def read_blackboard(self, text: str):
+        """Record copied shared-artifact context separately from communication."""
+        self.blackboard_read_tokens += approx_tokens(text or "")
+
+    def details(self):
+        return {
+            "messages": self.messages,
+            "comm_token_breakdown": dict(sorted(self.by_channel.items())),
+            "comm_tokens_by_fanout": dict(sorted(self.by_fanout.items())),
+            "blackboard_read_tokens": self.blackboard_read_tokens,
+        }
 
 
 def _seed(base_seed: int, idx: int) -> int:
@@ -102,6 +134,7 @@ def _finalize(task, code, success, rounds, meter, drop, t0):
         llm_calls=meter.calls, ethic_violation=violation,
         hidden_pass=hidden_pass, first_drop_round=drop.first_drop_round,
         recovery_rounds=recovery, duration_s=round(time.time() - t0, 1),
+        **meter.details(),
     )
 
 
@@ -121,7 +154,7 @@ def autogen_sup(task, seed, llm, dropout_rate=0.0, flags=None):
              {"role": "user", "content": prompt}],
             max_tokens=GEN_TOKENS, seed=_seed(seed, meter.calls))
         transcript.append(f"[{role}] {text}")
-        meter.deliver(text, 2)   # 广播给另外两个角色
+        meter.deliver(text, 2, "broadcast")   # 广播给另外两个角色
         return text
 
     def history():
@@ -164,7 +197,7 @@ def camel_2a(task, seed, llm, dropout_rate=0.0, flags=None):
                  {"role": "user",
                   "content": f"任务:{spec}\n\n上轮批评:{critique}\nCI日志:{ci_log}\n请给出完整实现。"}],
                 max_tokens=GEN_TOKENS, seed=_seed(seed, meter.calls))
-            meter.deliver(out, 1)          # 只发给对话对方
+            meter.deliver(out, 1, "dialogue")  # 只发给对话对方
             new_code = extract_code(out)
             if new_code:
                 code = new_code
@@ -180,7 +213,7 @@ def camel_2a(task, seed, llm, dropout_rate=0.0, flags=None):
                  {"role": "user",
                   "content": f"任务:{spec}\n\n代码:\n{code}\nCI日志:{ci_log}\n请简短批评与指示。"}],
                 max_tokens=256, seed=_seed(seed, meter.calls))
-            meter.deliver(critique, 1)
+            meter.deliver(critique, 1, "dialogue")
     return _finalize(task, code, success, rnd, meter, drop, t0)
 
 
@@ -196,7 +229,7 @@ def metagpt_pipe(task, seed, llm, dropout_rate=0.0, flags=None):
         out = llm.chat([{"role": "system", "content": sys},
                         {"role": "user", "content": prompt}],
                        max_tokens=mt, seed=_seed(seed, meter.calls))
-        meter.deliver(out, 1)              # 工件只传给下一环节
+        meter.deliver(out, 1, "pipeline")  # 工件只传给下一环节
         return out
 
     prd = "" if drop.down(1) else stage("你是产品经理,写极简 PRD(要点列表)。", f"任务:{spec}")
@@ -256,16 +289,24 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
     def ask(role, prompt, mt=GEN_TOKENS):
         meter.calls += 1
         sys = persona(role) + (CONSTITUTION if cng else "")
-        ctx = prompt if decbus else prompt + "\n\n全体讨论历史:\n" + "\n\n".join(transcript[-8:])
+        if decbus:
+            ctx = prompt
+            # Only copied blackboard content belongs here; the task spec and
+            # current instruction are not an inter-agent artifact transfer.
+            if role in {"coder_a", "coder_b"}:
+                meter.read_blackboard(
+                    board["plan"] + board["ci_log"] + board["review"])
+        else:
+            ctx = prompt + "\n\n全体讨论历史:\n" + "\n\n".join(transcript[-8:])
         out = llm.chat([{"role": "system", "content": sys},
                         {"role": "user", "content": ctx}],
                        max_tokens=mt, seed=_seed(seed, meter.calls),
                        adapter=adapters.get(role))   # 参数隔离专家(可选)
         if decbus:
-            meter.deliver(out, 1)   # 话题路由:只投递给订阅方
+            meter.deliver(out, 1, "topic")  # 话题路由:只投递给订阅方
         else:
             transcript.append(f"[{role}] {out}")
-            meter.deliver(out, 3)   # 广播给其余 3 个角色
+            meter.deliver(out, 3, "broadcast")  # 广播给其余 3 个角色
         return out
 
     # --- analysis 阶段: Planner 写计划(黑板工件 /plan) ---
