@@ -10,10 +10,11 @@
 #     'cd /home/frankstone/Projects/Social_MoE/experiments/arena_mini && ./arena_night_v2.sh'
 set -euo pipefail
 
-if [ -d "$HOME/projects/apps-suite/ops" ]; then
-  DEFAULT_QUEUE_FILE="$HOME/projects/apps-suite/ops/queue.txt"
+HOME_DIR="${HOME:-/root}"
+if [ -d "$HOME_DIR/projects/apps-suite/ops" ]; then
+  DEFAULT_QUEUE_FILE="$HOME_DIR/projects/apps-suite/ops/queue.txt"
 else
-  DEFAULT_QUEUE_FILE="$HOME/Projects/apps-suite/ops/queue.txt"
+  DEFAULT_QUEUE_FILE="$HOME_DIR/Projects/apps-suite/ops/queue.txt"
 fi
 QUEUE_FILE="${GPU_QUEUE_FILE:-$DEFAULT_QUEUE_FILE}"
 LEASE_MINUTES="${1:-45}"

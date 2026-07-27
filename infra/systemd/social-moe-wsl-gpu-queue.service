@@ -5,6 +5,7 @@ After=network-online.target
 [Service]
 Type=oneshot
 WorkingDirectory=/root/projects/Social_MoE-dev/experiments/arena_mini
+Environment=HOME=/root
 Environment=GPU_QUEUE_FILE=/root/projects/apps-suite/ops/queue.txt
 Environment=GPU_QUEUE_LOG=/root/projects/apps-suite/ops/queue.log
 Environment=GPU_DEFAULT_LEASE_MINUTES=45
