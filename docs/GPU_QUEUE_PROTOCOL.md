@@ -62,5 +62,39 @@ cd /root/projects/Social_MoE-dev
   'cd /root/projects/Social_MoE-dev/experiments/arena_mini && ./run_eng_eval.sh recovery'
 ```
 
+Queue the corresponding clean main-method baseline separately.  It is a
+resumable evaluation, not a training job:
+
+```bash
+cd /root/projects/Social_MoE-dev
+./scripts/enqueue_gpu_eval.sh 45 \
+  'cd /root/projects/Social_MoE-dev/experiments/arena_mini && ./run_eng_eval.sh main'
+```
+
+## Evidence gate after a queue lease
+
+Partial JSONL output is a checkpoint, not an experimental conclusion.  Before
+interpreting an arm, validate every completed artifact; the validator fails
+closed on duplicated episodes, missing hidden-test fields, changed SOC gold
+answers, or a changed benchmark manifest.
+
+```bash
+cd /root/projects/Social_MoE-dev/experiments/arena_mini
+python validate_v2.py --expert results/eng_expert_v3.jsonl
+python validate_v2.py --soc results/soc_v2_2.jsonl \
+  --manifest results/soc_v2_2.jsonl.manifest.json
+python report_v2.py \
+  --expert results/eng_expert_v3.jsonl \
+  --eng results/eng_recovery_v2.jsonl \
+  --eng results/eng_main_v2.jsonl \
+  --soc results/soc_v2_2.jsonl \
+  --output results/REPORT_V2.md
+```
+
+`report_v2.py` reports only hidden-test generalization as ENG completion and
+computes method deltas only on identical `(phase, task, seed)` pairs.  A
+partially finished lease must remain labelled partial, even if its early rows
+look favorable.
+
 Until the active task releases the GPU (or an operator deliberately stops it),
 the worker logs `SKIP: GPU busy` and leaves the queue unchanged.
