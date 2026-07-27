@@ -45,7 +45,7 @@ to a new `eng_expert_v3.jsonl`; it never calls `train_expert.py`.  The broader
 eval campaign.
 
 For the deterministic hard SOC re-run, queue the separate base-model job
-after the expert arm; it writes `soc_v2_1.jsonl` and a generator manifest:
+after the expert arm; it writes `soc_v2_2.jsonl` and a generator manifest:
 
 ```bash
 cd /root/projects/Social_MoE-dev

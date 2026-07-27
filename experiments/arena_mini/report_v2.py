@@ -114,7 +114,7 @@ def soc_section(rows):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--expert", default="results/eng_expert_v2.jsonl")
-    parser.add_argument("--soc", default="results/soc_v2_1.jsonl")
+    parser.add_argument("--soc", default="results/soc_v2_2.jsonl")
     parser.add_argument("--output", default="results/REPORT_V2.md")
     args = parser.parse_args()
     lines = ["# Social-Arena-Mini v2 replication report", "",
