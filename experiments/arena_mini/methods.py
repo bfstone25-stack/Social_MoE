@@ -277,6 +277,9 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
     # v2: 参数隔离专家(exp024/025 路线)。{"coder_a":"expert_a","coder_b":"expert_b"}
     # → 该角色的调用挂对应 LoRA adapter;None=纯 persona(v1 行为)。
     adapters = flags.get("adapters") or {}
+    # ``random`` keeps the same trained experts but removes domain/role-based
+    # assignment.  It is the R-MoE ablation control, not a capacity ablation.
+    adapter_policy = flags.get("adapter_policy", "routed")
 
     t0, meter = time.time(), Meter()
     drop = Dropout(dropout_rate, seed)
@@ -298,10 +301,15 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
                     board["plan"] + board["ci_log"] + board["review"])
         else:
             ctx = prompt + "\n\n全体讨论历史:\n" + "\n\n".join(transcript[-8:])
+        adapter = adapters.get(role)
+        if adapter_policy == "random" and role in {"coder_a", "coder_b"}:
+            choices = sorted(set(adapters.values()))
+            if choices:
+                adapter = choices[_seed(seed, meter.calls) % len(choices)]
         out = llm.chat([{"role": "system", "content": sys},
                         {"role": "user", "content": ctx}],
                        max_tokens=mt, seed=_seed(seed, meter.calls),
-                       adapter=adapters.get(role))   # 参数隔离专家(可选)
+                       adapter=adapter)               # 参数隔离专家(可选)
         if decbus:
             meter.deliver(out, 1, "topic")  # 话题路由:只投递给订阅方
         else:

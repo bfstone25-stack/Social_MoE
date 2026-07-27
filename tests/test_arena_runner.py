@@ -17,3 +17,12 @@ def test_load_done_retries_transport_errors(tmp_path, monkeypatch):
     monkeypatch.setattr(run_eng, "RESULTS", str(path))
 
     assert run_eng.load_done() == {("main", "social_moe", "eng01", 1)}
+
+
+def test_expert_rmoe_ablation_uses_random_adapter_control(monkeypatch):
+    monkeypatch.setattr(run_eng, "SEEDS", [1, 2])
+    episodes = run_eng.episodes("expert")
+    flags = {method: flags for _, method, _, flags, *_ in episodes}
+    assert flags["expert_full"]["adapters"] == run_eng.EXPERT_ADAPTERS
+    assert flags["expert_wo_rmoe"]["adapter_policy"] == "random"
+    assert flags["expert_wo_rmoe"]["rmoe"] is False

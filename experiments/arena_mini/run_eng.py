@@ -78,7 +78,10 @@ def episodes(phase):
         cfgs = {
             "expert_full": {"adapters": EXPERT_ADAPTERS},
             "expert_wo_tom": {"adapters": EXPERT_ADAPTERS, "tom": False},
-            "expert_wo_rmoe": {"adapters": EXPERT_ADAPTERS, "rmoe": False},
+            "expert_wo_rmoe": {
+                "adapters": EXPERT_ADAPTERS, "rmoe": False,
+                "adapter_policy": "random",
+            },
         }
         for name, flags in cfgs.items():
             for t in TASKS:
@@ -108,7 +111,7 @@ def main():
             except Exception as e:
                 res = dict(success=False, error=str(e)[:300], retryable=True)
             rec = dict(phase=ph, method=mname, task=task["id"], seed=seed,
-                       dropout=dr, **res)
+                       dropout=dr, flags=flags or {}, **res)
             with open(RESULTS, "a") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             print(f"[{ph} {i+1}/{len(eps)}] {mname} {task['id']} seed{seed} "
