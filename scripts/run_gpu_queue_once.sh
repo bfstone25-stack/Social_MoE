@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Execute at most one shared GPU queue entry, fairly and with a bounded lease.
+# Intended for a systemd timer / cron every few minutes on the GPU host.
+#
+# Exit 0 is complete and dequeues. Exit 124 is a timeout and rotates the job
+# to the tail, where its JSONL/stage checkpoints let it resume later. Any other
+# failure stays at the head for human diagnosis instead of being silently lost.
+set -euo pipefail
+
+QUEUE_FILE="${GPU_QUEUE_FILE:-$HOME/Projects/apps-suite/ops/queue.txt}"
+LOG_FILE="${GPU_QUEUE_LOG:-$HOME/Projects/apps-suite/ops/queue.log}"
+DEFAULT_LEASE_MINUTES="${GPU_DEFAULT_LEASE_MINUTES:-45}"
+BUSY_UTILIZATION="${GPU_BUSY_UTILIZATION:-15}"
+BUSY_MEMORY_MB="${GPU_BUSY_MEMORY_MB:-1500}"
+CLAIM_FILE="${QUEUE_FILE}.claim"
+
+mkdir -p "$(dirname "$QUEUE_FILE")" "$(dirname "$LOG_FILE")"
+touch "$QUEUE_FILE" "$LOG_FILE"
+if ! command -v flock >/dev/null; then
+  echo "flock is required (run this on the Linux GPU host)" >&2
+  exit 3
+fi
+
+log() { printf '%s %s\n' "$(date --iso-8601=seconds)" "$*" >> "$LOG_FILE"; }
+
+queue_lock() { flock 9; }
+
+claim_is_live() {
+  [ -s "$CLAIM_FILE" ] || return 1
+  local pid
+  pid="$(awk -F '\t' 'NR == 1 { print $1 }' "$CLAIM_FILE")"
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] && kill -0 "$pid" 2>/dev/null
+}
+
+release_claim() { rm -f "$CLAIM_FILE"; }
+
+if ! command -v nvidia-smi >/dev/null; then
+  log "SKIP: nvidia-smi unavailable"
+  exit 0
+fi
+
+read -r UTIL MEM < <(nvidia-smi --query-gpu=utilization.gpu,memory.used \
+  --format=csv,noheader,nounits | head -1 | tr ',' ' ')
+UTIL="${UTIL//[!0-9]/}"
+MEM="${MEM//[!0-9]/}"
+if [ -z "$UTIL" ] || [ -z "$MEM" ]; then
+  log "SKIP: unable to parse GPU state"
+  exit 0
+fi
+if [ "$UTIL" -gt "$BUSY_UTILIZATION" ] || [ "$MEM" -gt "$BUSY_MEMORY_MB" ]; then
+  log "SKIP: GPU busy util=${UTIL}% mem=${MEM}MiB"
+  exit 0
+fi
+
+JOB=""
+{
+  queue_lock
+  if [ ! -s "$QUEUE_FILE" ]; then
+    log "SKIP: queue empty"
+    exit 0
+  fi
+  if claim_is_live; then
+    log "SKIP: active claim $(cat "$CLAIM_FILE")"
+    exit 0
+  fi
+  rm -f "$CLAIM_FILE"  # stale claim from a terminated worker
+  JOB="$(head -n 1 "$QUEUE_FILE")"
+  printf '%s\t%s\n' "$$" "$(date --iso-8601=seconds)" > "$CLAIM_FILE"
+} 9>>"${QUEUE_FILE}.lock"
+
+LEASE="$DEFAULT_LEASE_MINUTES"
+COMMAND="$JOB"
+if [[ "$JOB" =~ ^([1-9][0-9]*)$'\t'(.*)$ ]]; then
+  LEASE="${BASH_REMATCH[1]}"
+  COMMAND="${BASH_REMATCH[2]}"
+fi
+
+cleanup() { release_claim; }
+trap cleanup EXIT INT TERM
+log "START: lease=${LEASE}m command=${COMMAND}"
+
+set +e
+timeout --signal=TERM --kill-after=60s "${LEASE}m" bash -lc "$COMMAND" >> "$LOG_FILE" 2>&1
+STATUS=$?
+set -e
+
+{
+  queue_lock
+  # Do not modify a queue that an operator has manually changed at the head.
+  if [ "$(head -n 1 "$QUEUE_FILE" 2>/dev/null || true)" != "$JOB" ]; then
+    log "WARN: queue head changed while running; leaving queue untouched"
+  elif [ "$STATUS" -eq 0 ]; then
+    tail -n +2 "$QUEUE_FILE" > "${QUEUE_FILE}.next"
+    mv "${QUEUE_FILE}.next" "$QUEUE_FILE"
+    log "DONE: dequeued"
+  elif [ "$STATUS" -eq 124 ]; then
+    tail -n +2 "$QUEUE_FILE" > "${QUEUE_FILE}.next"
+    printf '%s\n' "$JOB" >> "${QUEUE_FILE}.next"
+    mv "${QUEUE_FILE}.next" "$QUEUE_FILE"
+    log "LEASE-EXPIRED: rotated to queue tail"
+  else
+    log "FAILED: exit=${STATUS}; kept at queue head"
+  fi
+} 9>>"${QUEUE_FILE}.lock"
+
+exit "$STATUS"

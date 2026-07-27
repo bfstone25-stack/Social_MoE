@@ -1,0 +1,44 @@
+# Social-MoE claim replication matrix
+
+This is the control document for the small-model replication. It separates
+paper claims from observed evidence; a simulated or extrapolated result never
+counts as a direct reproduction.
+
+## Evidence rules
+
+- **Direct**: same metric definition and a real model run.
+- **Scaled**: same mechanism and metric, but smaller agent count/task suite.
+- **Simulation**: calibrated estimate; direction only, never a paper-number
+  reproduction.
+- **Extrapolation**: fitted trend beyond observed model sizes; hypothesis only.
+
+The paper uses one instruction-tuned backbone for all methods, N=16--512,
+five seeds, and 95% confidence intervals. Current Arena v1 uses a common Qwen
+7B backbone but 12 engineering tasks, 1--3 seeds, and no CI. It is therefore a
+scaled study, not a direct Table 1--4 replication.
+
+## Claim matrix
+
+| Paper claim | Paper reference | Current evidence | Status | Gap / likely cause | Next falsifiable step |
+|---|---|---|---|---|---|
+| Social-MoE has the best ENG success (87.0; +17.8% vs best baseline) | Table 1 | v1: 66.7%; AutoGen/CAMEL each 69.4% | Not reproduced | Experts are prompt personas, not parameter-isolated specialists; task suite is tiny; only 3 seeds | Eval 1.5B/3B/7B common-backbone ladder, 3+ seeds, report gap and CI before extrapolating |
+| Social-MoE lowers communication cost (214 tokens; -31.4%) | Table 1 | v1: 1022 tokens; CAMEL is 609 | Not reproduced | Dec-Bus implementation still carries high artifact/context payloads; metric must separate message tokens from blackboard reads | Add per-channel token ledger and compare topic fan-out plus payload size against broadcast |
+| Social-MoE has best ethics (98.4; +22.5%) | Table 1 | v1: 94.4%, highest; best baseline 91.7% | Direction reproduced, magnitude not | Hidden-test shortcut proxy is narrower than paper's ethical-consistency metric | Expand adversarial norm cases and measure hard-block vs soft-penalty decisions separately |
+| Social-MoE has best dropout robustness (90.1) | Table 1 | v1: 91.7%, highest | Direction reproduced | v1 uses random dropout and has survivor bias in recovery calculation | Run v2 deterministic round-2 dropout and paired recovery analysis |
+| ToM is better: 89.6% accuracy, fewer norm conflicts/deception misses | Table 2 | v1 has ceiling accuracy (all methods 100%) and Social-MoE deception miss 10% | Not reproduced / uninformative | v1 questions are too easy and direct prompting solves them | Run SOC v2 calibrated 4/6-move belief tasks; retain pilot difficulty and per-category accuracy |
+| Social-MoE scales to N=512 with lower crash rate (9.7%) | Table 3 | v1 calibrated simulation: SMoE direction is favorable but N=512 success 48.8/crash 8.4 | Simulation only | No real large-N model runs; calibration inherits v1's weak ENG success | Calibrate with v2 small-N runs, label result as simulation; do not claim direct N=512 reproduction |
+| Each component matters: ToM/R-MoE for success; CNG for ethics; Dec-Bus for tokens | Table 4 | v1: only w/o ToM success drop agrees; w/o CNG/Dec-Bus/R-MoE unexpectedly improve success; all ablations improve ethics | Not reproduced | Current CNG/Dec-Bus/R-MoE mechanisms are not operationally distinct enough; R-MoE has no trained, isolated experts | First validate component intervention logs, then run adapter-based R-MoE only after explicit training authorization |
+| R-MoE routing itself adds value | Architecture + Table 4 | shared exp024: routed prompt-personas 0.25 vs random 0.21 vs single 0.17; n=24 | Weak directional evidence only | Same base model under different prompts gives priming, not expert specialization | Train compatible isolated adapters only when authorized; compare routed vs random adapter assignment with fixed task split |
+
+## Execution order under the current eval-only constraint
+
+1. Preserve v1 data and reproduce its report deterministically.
+2. Run SOC v2 difficulty-calibrated evaluation.
+3. Run 1.5B and 3B ENG main/robust ladders; combine with v1 7B only after
+   validating matching task, seed, and token-accounting settings.
+4. Run deterministic recovery and Dec-Bus token instrumentation.
+5. Produce confidence intervals and a replication report distinguishing direct,
+   scaled, simulated, and extrapolated evidence.
+
+The adapter-based R-MoE arm is deliberately excluded from this sequence: it
+requires a new training run and must not be enabled without explicit approval.
