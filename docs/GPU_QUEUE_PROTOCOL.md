@@ -40,7 +40,7 @@ cd /root/projects/Social_MoE-dev
 ```
 
 This uses the two adapters already present under `~/models/lora/` and writes
-to a new `eng_expert_v5.jsonl`; it never calls `train_expert.py`.  The broader
+to a new `eng_expert_v6.jsonl`; it never calls `train_expert.py`.  The broader
 `arena_night_v2.sh` remains available only for a deliberately scheduled full
 eval campaign.
 
@@ -80,11 +80,11 @@ answers, or a changed benchmark manifest.
 
 ```bash
 cd /root/projects/Social_MoE-dev/experiments/arena_mini
-python validate_v2.py --expert results/eng_expert_v5.jsonl
+python validate_v2.py --expert results/eng_expert_v6.jsonl
 python validate_v2.py --soc results/soc_v2_3.jsonl \
   --manifest results/soc_v2_3.jsonl.manifest.json
 python report_v2.py \
-  --expert results/eng_expert_v5.jsonl \
+  --expert results/eng_expert_v6.jsonl \
   --eng results/eng_recovery_v2.jsonl \
   --eng results/eng_main_v2.jsonl \
   --soc results/soc_v2_3.jsonl \
@@ -102,7 +102,11 @@ be created, the evaluator fails closed instead of running the submission as
 the queue-service user.  Generation also requires `attention_mask=explicit-v1`
 because Qwen's pad and EOS tokens coincide. `eng_expert_v3.jsonl` predates the
 sandbox and `eng_expert_v4.jsonl` predates the explicit-mask correction; both
-are diagnostic-only and must not be combined with v5 estimates.
+are diagnostic-only and must not be combined with v6 estimates.  v5 is also
+diagnostic-only: it mishandles a model response that has a prose preamble and
+an unterminated Python Markdown fence.  v6 records
+`code_extraction=markdown-fence-eof-v2` in its manifest and is the first
+eligible adapter-routing evidence version.
 
 Until the active task releases the GPU (or an operator deliberately stops it),
 the worker logs `SKIP: GPU busy` and leaves the queue unchanged.

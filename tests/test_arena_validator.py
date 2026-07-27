@@ -35,6 +35,7 @@ def test_validate_expert_manifest_requires_post_hardening_provenance(tmp_path):
         "training_started=false\n"
         "code_execution_sandbox=linux-user-mount-net-v1\n"
         "attention_mask=explicit-v1\n"
+        "code_extraction=markdown-fence-eof-v2\n"
     )
     assert validate_expert_manifest(manifest) == []
     manifest.write_text("kind=existing-adapter-eval\ntraining_started=false\n")
