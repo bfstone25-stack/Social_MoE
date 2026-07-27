@@ -1,6 +1,7 @@
 from experiments.arena_mini.report_v2 import (
     bootstrap_mean,
     eng_section,
+    expert_section,
     soc_section,
     task_success,
     wilson,
@@ -58,3 +59,13 @@ def test_soc_section_uses_same_item_intersection_for_paired_effects():
     report = "\n".join(soc_section(rows))
     assert "| autogen | tom | 2 | 50.0%" in report
     assert "`social_moe` vs `autogen` / `tom`: n=1, Δ=+100.0pp" in report
+
+
+def test_expert_section_surfaces_partial_completion():
+    report = "\n".join(expert_section([
+        {"method": "expert_full", "task": "a", "seed": 1,
+         "generalization_success": True, "comm_tokens": 1,
+         "blackboard_read_tokens": 0},
+    ], expected_per_method=24))
+    assert "Completion" in report
+    assert "| expert_full | 1/24 |" in report

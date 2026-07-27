@@ -58,7 +58,7 @@ def task_success(record):
     return bool(record.get("success") and record.get("hidden_pass") is True)
 
 
-def expert_section(rows):
+def expert_section(rows, expected_per_method=24):
     valid = [r for r in rows if "error" not in r]
     errors = [r for r in rows if "error" in r]
     by = defaultdict(list)
@@ -66,8 +66,8 @@ def expert_section(rows):
         by[r.get("method", "unknown")].append(r)
     lines = ["## Parameter-isolated expert arm", "",
              f"Records: {len(rows)}; valid: {len(valid)}; retryable/errors: {len(errors)}.", "",
-             "| Method | n | Success (Wilson 95% CI) | Message tokens | Blackboard-read tokens | Total artifact flow |",
-             "|---|---:|---|---|---|---|"]
+             "| Method | Completion | Success (Wilson 95% CI) | Message tokens | Blackboard-read tokens | Total artifact flow |",
+             "|---|---|---|---|---|---|"]
     for method in sorted(by):
         rs = by[method]
         success = wilson(sum(task_success(r) for r in rs), len(rs))
@@ -80,7 +80,8 @@ def expert_section(rows):
             r.get("comm_tokens", 0) + r.get("blackboard_read_tokens", 0) for r in rs
         ])
         total_s = "—" if total is None else f"{total[0]:.0f} [{total[1]:.0f}, {total[2]:.0f}]"
-        lines.append(f"| {method} | {len(rs)} | {fmt_ci(success)} | {message} | {read} | {total_s} |")
+        completion = f"{len(rs)}/{expected_per_method}" if expected_per_method else str(len(rs))
+        lines.append(f"| {method} | {completion} | {fmt_ci(success)} | {message} | {read} | {total_s} |")
 
     full = {(r["task"], r["seed"]): r for r in by.get("expert_full", [])}
     if full:
@@ -193,6 +194,8 @@ def soc_section(rows):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--expert", default="results/eng_expert_v5.jsonl")
+    parser.add_argument("--expert-expected-per-method", type=int, default=24,
+                        help="planned episodes per expert method; 24 = 12 tasks × 2 seeds")
     parser.add_argument("--eng", action="append", default=[],
                         help="bare-backbone ENG JSONL (repeatable: main, recovery, robust)")
     parser.add_argument("--soc", default="results/soc_v2_2.jsonl")
@@ -202,7 +205,9 @@ def main():
              "This is a scaled study, not a direct reproduction of the paper's "
              "N=16–512, five-seed tables. Intervals quantify only the observed "
              "Arena samples and do not license extrapolation.", ""]
-    lines += expert_section(load_jsonl(args.expert)) + [""]
+    lines += expert_section(
+        load_jsonl(args.expert), expected_per_method=args.expert_expected_per_method
+    ) + [""]
     for path in args.eng:
         lines += eng_section(load_jsonl(path), title=f"ENG results: {os.path.basename(path)}") + [""]
     lines += soc_section(load_jsonl(args.soc)) + [""]
