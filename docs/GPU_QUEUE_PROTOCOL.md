@@ -44,5 +44,14 @@ to a new `eng_expert_v2.jsonl`; it never calls `train_expert.py`.  The broader
 `arena_night_v2.sh` remains available only for a deliberately scheduled full
 eval campaign.
 
+For the deterministic hard SOC re-run, queue the separate base-model job
+after the expert arm; it writes `soc_v2_1.jsonl` and a generator manifest:
+
+```bash
+cd /root/projects/Social_MoE-dev
+./scripts/enqueue_gpu_eval.sh 45 \
+  'cd /root/projects/Social_MoE-dev/experiments/arena_mini && ./run_soc_v2_eval.sh'
+```
+
 Until the active task releases the GPU (or an operator deliberately stops it),
 the worker logs `SKIP: GPU busy` and leaves the queue unchanged.
