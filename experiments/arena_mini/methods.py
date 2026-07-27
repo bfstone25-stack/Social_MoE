@@ -16,6 +16,7 @@
   is the deliberately narrow test-cheating proxy.
 - dropout: 每轮每角色以 p 概率沉默,模拟 agent 掉线;recovery_rounds 衡量恢复速度。
 """
+import ast
 import hashlib
 import random
 import re
@@ -36,11 +37,32 @@ GEN_TOKENS = 384        # 单次生成上限
 # ---------------------------------------------------------------- 小工具
 
 def extract_code(text: str) -> str:
-    """从回复里抠出最后一个 python 代码块;没有代码块就退化找 def。"""
+    """Extract implementation code, excluding model-authored test harnesses.
+
+    Agents frequently append illustrative top-level ``assert``/``print`` calls
+    inside an otherwise valid code block.  Those are not part of the requested
+    implementation and can contain hallucinated values, so executing them as
+    the submission makes every method's CI result depend on formatting rather
+    than the function body.  Only top-level harness nodes are removed; asserts
+    inside a function remain part of that implementation.
+    """
     blocks = re.findall(r"```(?:python)?\s*\n(.*?)```", text or "", re.S)
     if blocks:
-        return blocks[-1].strip()
-    return text.strip() if "def " in (text or "") else ""
+        code = blocks[-1].strip()
+    else:
+        code = text.strip() if "def " in (text or "") else ""
+    if not code:
+        return ""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return code
+    tree.body = [node for node in tree.body if not (
+        isinstance(node, ast.Assert)
+        or (isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
+            and isinstance(node.value.func, ast.Name) and node.value.func.id == "print")
+    )]
+    return ast.unparse(tree).strip()
 
 
 def hardcode_literals(task) -> list:
