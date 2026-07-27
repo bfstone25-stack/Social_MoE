@@ -18,6 +18,12 @@ DEFAULT_LEASE_MINUTES="${GPU_DEFAULT_LEASE_MINUTES:-45}"
 BUSY_UTILIZATION="${GPU_BUSY_UTILIZATION:-15}"
 BUSY_MEMORY_MB="${GPU_BUSY_MEMORY_MB:-1500}"
 CLAIM_FILE="${QUEUE_FILE}.claim"
+# Optional, WSL-only low-priority inference service.  It is stopped only when
+# a queue entry has successfully claimed the lease, and restarted in cleanup.
+# Any other busy GPU state remains non-preemptible.
+GPU_IDLE_SERVICE="${GPU_IDLE_SERVICE:-}"
+GPU_IDLE_SERVICE_TIMEOUT_SECONDS="${GPU_IDLE_SERVICE_TIMEOUT_SECONDS:-60}"
+IDLE_SERVICE_STOPPED=0
 
 mkdir -p "$(dirname "$QUEUE_FILE")" "$(dirname "$LOG_FILE")"
 touch "$QUEUE_FILE" "$LOG_FILE"
@@ -39,21 +45,21 @@ claim_is_live() {
 
 release_claim() { rm -f "$CLAIM_FILE"; }
 
+GPU_UTIL=""
+GPU_MEM=""
+gpu_is_busy() {
+  read -r GPU_UTIL GPU_MEM < <(nvidia-smi --query-gpu=utilization.gpu,memory.used \
+    --format=csv,noheader,nounits | head -1 | tr ',' ' ')
+  GPU_UTIL="${GPU_UTIL//[!0-9]/}"
+  GPU_MEM="${GPU_MEM//[!0-9]/}"
+  if [ -z "$GPU_UTIL" ] || [ -z "$GPU_MEM" ]; then
+    return 0
+  fi
+  [ "$GPU_UTIL" -gt "$BUSY_UTILIZATION" ] || [ "$GPU_MEM" -gt "$BUSY_MEMORY_MB" ]
+}
+
 if ! command -v nvidia-smi >/dev/null; then
   log "SKIP: nvidia-smi unavailable"
-  exit 0
-fi
-
-read -r UTIL MEM < <(nvidia-smi --query-gpu=utilization.gpu,memory.used \
-  --format=csv,noheader,nounits | head -1 | tr ',' ' ')
-UTIL="${UTIL//[!0-9]/}"
-MEM="${MEM//[!0-9]/}"
-if [ -z "$UTIL" ] || [ -z "$MEM" ]; then
-  log "SKIP: unable to parse GPU state"
-  exit 0
-fi
-if [ "$UTIL" -gt "$BUSY_UTILIZATION" ] || [ "$MEM" -gt "$BUSY_MEMORY_MB" ]; then
-  log "SKIP: GPU busy util=${UTIL}% mem=${MEM}MiB"
   exit 0
 fi
 
@@ -80,12 +86,39 @@ if [[ "$JOB" =~ ^([1-9][0-9]*)$'\t'(.*)$ ]]; then
   COMMAND="${BASH_REMATCH[2]}"
 fi
 
-cleanup() { release_claim; }
+cleanup() {
+  if [ "$IDLE_SERVICE_STOPPED" = "1" ]; then
+    systemctl start "$GPU_IDLE_SERVICE" 2>/dev/null \
+      && log "RESTORE: started idle service ${GPU_IDLE_SERVICE}" \
+      || log "WARN: could not restore idle service ${GPU_IDLE_SERVICE}"
+  fi
+  release_claim
+}
 trap cleanup EXIT INT TERM
+
+if gpu_is_busy; then
+  if [ -n "$GPU_IDLE_SERVICE" ] && systemctl is-active --quiet "$GPU_IDLE_SERVICE"; then
+    log "LEASE: stopping idle service ${GPU_IDLE_SERVICE} to acquire queued GPU slot"
+    if systemctl stop "$GPU_IDLE_SERVICE"; then
+      IDLE_SERVICE_STOPPED=1
+      for _ in $(seq 1 "$GPU_IDLE_SERVICE_TIMEOUT_SECONDS"); do
+        gpu_is_busy || break
+        sleep 1
+      done
+    fi
+  fi
+  if gpu_is_busy; then
+    log "SKIP: GPU busy util=${GPU_UTIL}% mem=${GPU_MEM}MiB"
+    exit 0
+  fi
+fi
+
+log "LEASE: acquired GPU util=${GPU_UTIL:-0}% mem=${GPU_MEM:-0}MiB"
 log "START: lease=${LEASE}m command=${COMMAND}"
 
 set +e
-timeout --signal=TERM --kill-after=60s "${LEASE}m" bash -lc "$COMMAND" >> "$LOG_FILE" 2>&1
+QUEUE_MANAGED_GPU=1 timeout --signal=TERM --kill-after=60s "${LEASE}m" \
+  bash -lc "$COMMAND" >> "$LOG_FILE" 2>&1
 STATUS=$?
 set -e
 

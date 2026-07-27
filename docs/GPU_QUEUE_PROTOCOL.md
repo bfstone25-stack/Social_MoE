@@ -25,6 +25,9 @@ Install `infra/systemd/social-moe-wsl-gpu-queue.{service,timer}` under
 `/etc/systemd/system/`, run `systemctl daemon-reload`, then enable the timer
 with `systemctl enable --now social-moe-wsl-gpu-queue.timer`. The worker first
 checks GPU utilization and memory, so it does not preempt a running task.
+On WSL, the queue service may temporarily stop the explicitly configured
+low-priority `win-llm` service only after a queue job has claimed a lease; it
+restores that service on exit.  It never stops an unknown GPU process.
 
 Queue the current eval-only arena run with:
 

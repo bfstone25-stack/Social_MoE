@@ -8,6 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ARENA_DIR="${ARENA_DIR:-$SCRIPT_DIR}"
 CONDA_ROOT="${CONDA_ROOT:-/root/miniconda3}"
 WIN_LLM_SERVICE="${WIN_LLM_SERVICE:-win-llm}"
+QUEUE_MANAGED_GPU="${QUEUE_MANAGED_GPU:-0}"
 exec 9>/tmp/arena_night.lock
 flock -n 9 || { echo "[arena] 已有实例在跑, 退出"; exit 0; }
 
@@ -22,8 +23,11 @@ while pgrep -f "train_app.py" >/dev/null || pgrep -f "night_runner.sh" >/dev/nul
   sleep 120
 done
 echo "[arena-v2] $(date '+%m-%d %H:%M') 接卡(yield 协议)" >> "$LOG"
-systemctl stop "$WIN_LLM_SERVICE" 2>/dev/null
-restore() { pkill -f llm_server.py 2>/dev/null; systemctl start "$WIN_LLM_SERVICE" 2>/dev/null
+if [ "$QUEUE_MANAGED_GPU" != "1" ]; then
+  systemctl stop "$WIN_LLM_SERVICE" 2>/dev/null
+fi
+restore() { pkill -f llm_server.py 2>/dev/null
+            if [ "$QUEUE_MANAGED_GPU" != "1" ]; then systemctl start "$WIN_LLM_SERVICE" 2>/dev/null; fi
             echo "[arena-v2] $(date '+%m-%d %H:%M') win-llm 已恢复" >> "$LOG"; }
 trap restore EXIT
 sleep 5
