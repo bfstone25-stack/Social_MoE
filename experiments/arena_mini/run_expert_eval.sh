@@ -45,13 +45,16 @@ fi
 source "$CONDA_ROOT/bin/activate"
 conda activate unsloth
 cd "$SCRIPT_DIR"
+export HF_HUB_OFFLINE=1
+export TRANSFORMERS_OFFLINE=1
+export PYTHONUNBUFFERED=1
 
 MODEL="$MODEL" ADAPTERS="expert_a=$ADAPTER_A,expert_b=$ADAPTER_B" \
   nohup python llm_server.py > "${RESULTS}.server.log" 2>&1 &
 SERVER_PID=$!
 
 for _ in $(seq 1 90); do
-  if curl -fsS --max-time 3 http://127.0.0.1:8008/ | grep -q '"ok"'; then
+  if curl -fsS --max-time 3 http://127.0.0.1:8008/ 2>/dev/null | grep -q '"ok"'; then
     break
   fi
   if ! kill -0 "$SERVER_PID" 2>/dev/null; then
@@ -61,7 +64,7 @@ for _ in $(seq 1 90); do
   sleep 5
 done
 
-if ! curl -fsS --max-time 3 http://127.0.0.1:8008/ | grep -q '"ok"'; then
+if ! curl -fsS --max-time 3 http://127.0.0.1:8008/ 2>/dev/null | grep -q '"ok"'; then
   echo "Expert evaluation server did not become ready" >&2
   exit 4
 fi
