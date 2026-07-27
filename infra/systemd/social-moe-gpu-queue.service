@@ -1,0 +1,11 @@
+[Unit]
+Description=Run one bounded Social-MoE GPU queue lease
+Documentation=../docs/GPU_QUEUE_PROTOCOL.md
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Projects/Social_MoE
+Environment=GPU_QUEUE_FILE=%h/Projects/apps-suite/ops/queue.txt
+Environment=GPU_QUEUE_LOG=%h/Projects/apps-suite/ops/queue.log
+Environment=GPU_DEFAULT_LEASE_MINUTES=45
+ExecStart=%h/Projects/Social_MoE/scripts/run_gpu_queue_once.sh
