@@ -4,7 +4,7 @@ This log records *observations*, not conclusions.  A partial run, a failed
 validation gate, or an old benchmark version must not be used to support a
 paper claim.
 
-## 2026-07-28 — adapter-routing evaluation v5 (in progress)
+## 2026-07-28 — adapter-routing evaluation v5 (invalidated)
 
 **Run identity.** `experiments/arena_mini/results/eng_expert_v5.jsonl` on the
 Windows WSL GPU worker.  This is an evaluation of two already-existing LoRA
@@ -32,8 +32,22 @@ Two observed failures are model-output defects, not infrastructure failures:
 The initial WSL process was started before the current structured
 `failure_category` fields were imported, so these first rows do not carry the
 new category or visible-test log.  Their outcome and final-code hash are still
-present.  After the queue rotates and the job resumes, it will load the current
-code and record the richer fields.  Do not backfill missing logs by inference.
+present.  Do not backfill missing logs by inference.
+
+**Invalidation discovered at row 23.** `eng12_duration` / seed 1 generated a
+Chinese prose preamble followed by a Python Markdown fence, then exhausted its
+completion budget before the closing fence.  v5 passed the prose to Python and
+reported a syntax failure.  This is an evaluator extraction defect, not valid
+model evidence.  Because it can change outcomes, the v5 file is
+diagnostic-only; it is not resumed or combined with corrected rows.
+
+## 2026-07-28 — adapter-routing evaluation v6 (queued)
+
+v6 starts from an empty result/cache pair and has the same model, adapters,
+task suite, seeds, sandbox and explicit-attention-mask controls as v5.  Its
+only semantic correction is `code_extraction=markdown-fence-eof-v2`: code
+after a Python fence is extracted even if generation ends before the closing
+backticks.  The AST and visible/hidden CI remain the outcome authority.
 
 **Next evidence gate.** Complete all three 24-episode adapter arms, validate
 their manifest and JSONL, then calculate paired success and communication

@@ -46,7 +46,15 @@ def extract_code(text: str) -> str:
     than the function body.  Only top-level harness nodes are removed; asserts
     inside a function remain part of that implementation.
     """
-    blocks = re.findall(r"```(?:python)?\s*\n(.*?)```", text or "", re.S)
+    # A generation may hit ``max_new_tokens`` before it emits the closing
+    # fence.  Treat the remainder after a Python fence as code as well; the
+    # AST/CI path below remains the authority on whether that partial snippet
+    # is executable.  Without this, a prose preamble becomes part of the
+    # submission merely because the model omitted three trailing backticks.
+    blocks = re.findall(
+        r"```(?:python|py)?[ \t]*\r?\n(.*?)(?:\r?\n```|\Z)",
+        text or "", re.S | re.I,
+    )
     if blocks:
         code = blocks[-1].strip()
     else:

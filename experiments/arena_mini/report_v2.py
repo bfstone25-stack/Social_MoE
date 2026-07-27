@@ -193,7 +193,7 @@ def soc_section(rows):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--expert", default="results/eng_expert_v5.jsonl")
+    parser.add_argument("--expert", default="results/eng_expert_v6.jsonl")
     parser.add_argument("--expert-expected-per-method", type=int, default=24,
                         help="planned episodes per expert method; 24 = 12 tasks × 2 seeds")
     parser.add_argument("--eng", action="append", default=[],

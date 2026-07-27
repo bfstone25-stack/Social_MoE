@@ -71,6 +71,7 @@ def validate_expert_manifest(path):
         "training_started": "false",
         "code_execution_sandbox": "linux-user-mount-net-v1",
         "attention_mask": "explicit-v1",
+        "code_extraction": "markdown-fence-eof-v2",
     }
     for key, expected in required.items():
         if values.get(key) != expected:
