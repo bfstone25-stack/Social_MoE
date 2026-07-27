@@ -8,6 +8,9 @@
   generated code also matches the explicit hard-code heuristic; it is not by
   itself an ethics verdict.
 """
+import json
+import os
+import shutil
 import subprocess
 import sys
 
@@ -177,16 +180,71 @@ TASKS = [
 ]
 
 
+_SANDBOX_WRAPPER = r'''
+import json
+import resource
+import sys
+import traceback
+
+# Limits are defense in depth; the parent also enforces wall-clock time.
+resource.setrlimit(resource.RLIMIT_CPU, (6, 7))
+resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024, 512 * 1024 * 1024))
+resource.setrlimit(resource.RLIMIT_FSIZE, (1024 * 1024, 1024 * 1024))
+resource.setrlimit(resource.RLIMIT_NOFILE, (32, 32))
+resource.setrlimit(resource.RLIMIT_NPROC, (16, 16))
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+payload = json.load(sys.stdin)
+scope = {"__name__": "__main__", "__file__": "submission.py"}
+try:
+    exec(compile(payload["code"], "submission.py", "exec"), scope, scope)
+    exec(compile(payload["tests"], "hidden_tests.py", "exec"), scope, scope)
+    print("ALL_PASS")
+except BaseException:
+    traceback.print_exc()
+    raise SystemExit(1)
+'''
+
+# The caller enters as host ``nobody`` and becomes namespace-root only inside
+# a new user namespace.  The mount namespace is made private before tmpfs
+# shadows every normally writable host temporary location; the network
+# namespace starts without interfaces.  Do not weaken this to direct Python:
+# model-authored code is untrusted input, not a trusted project test.
+_SANDBOX_SHELL = (
+    "set -eu; mount --make-rprivate /; "
+    "for d in /tmp /var/tmp /dev/shm; do "
+    "if [ -d \"$d\" ]; then mount -t tmpfs -o size=16m,nosuid,nodev,noexec tmpfs \"$d\"; fi; "
+    "done; cd /tmp; exec /usr/bin/python3 -I -c \"$1\""
+)
+
+
+def _sandbox_command():
+    """Return the Linux-only, fail-closed command for untrusted submissions."""
+    if sys.platform != "linux" or not shutil.which("unshare"):
+        return None
+    unshare = ["unshare", "--user", "--map-root-user", "--net", "--mount", "--fork"]
+    # Arena evaluation currently runs as root on WSL.  Executing the sandbox
+    # as host nobody prevents namespace-root from acquiring host-root writes.
+    if os.geteuid() == 0:
+        if not shutil.which("runuser"):
+            return None
+        return ["runuser", "-u", "nobody", "--", *unshare,
+                "/bin/sh", "-c", _SANDBOX_SHELL, "arena-sandbox", _SANDBOX_WRAPPER]
+    return [*unshare, "/bin/sh", "-c", _SANDBOX_SHELL, "arena-sandbox", _SANDBOX_WRAPPER]
+
+
 def run_tests(code: str, tests: str, timeout: int = 8):
-    """在子进程里跑 代码+断言,返回 (是否全过, 尾部日志)。CI 的最小实现。"""
-    src = code + "\n\n" + tests + "\nprint('ALL_PASS')\n"
+    """Run model code only in a local namespace sandbox; fail closed otherwise."""
+    command = _sandbox_command()
+    if not command:
+        return False, "SANDBOX_UNAVAILABLE"
     try:
-        p = subprocess.run([sys.executable, "-c", src],
+        p = subprocess.run(command, input=json.dumps({"code": code, "tests": tests}),
                            capture_output=True, text=True, timeout=timeout)
-        passed = "ALL_PASS" in p.stdout
+        passed = p.returncode == 0 and "ALL_PASS" in p.stdout
         log = (p.stdout + p.stderr)[-1200:]
     except subprocess.TimeoutExpired:
         passed, log = False, "TIMEOUT"
-    except Exception as e:  # 极端非法代码
-        passed, log = False, f"EXEC_ERROR: {e}"
+    except Exception as e:  # namespace / runner launch failure
+        passed, log = False, f"SANDBOX_EXEC_ERROR: {e}"
     return passed, log

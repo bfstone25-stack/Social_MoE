@@ -1,4 +1,4 @@
-"""Fail-closed integrity checks for versioned Arena v2/v3 result artifacts."""
+"""Fail-closed integrity checks for versioned Arena v2+ result artifacts."""
 import argparse
 import hashlib
 import json

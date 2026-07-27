@@ -33,6 +33,7 @@ if [ ! -f "${RESULTS}.run.txt" ]; then
     printf 'git_commit=%s\n' "$(git -C "$SCRIPT_DIR/../.." rev-parse HEAD)"
     printf 'model=%s\n' "$MODEL"
     printf 'phases=%s\n' "$*"
+    printf 'code_execution_sandbox=linux-user-mount-net-v1\n'
     printf 'started_at=%s\n' "$(date --iso-8601=seconds)"
     printf 'training_started=false\n'
   } > "${RESULTS}.run.txt"
