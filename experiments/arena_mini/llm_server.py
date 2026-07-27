@@ -13,10 +13,11 @@ import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from unsloth import FastLanguageModel
+
 import torch
 from peft import PeftModel, get_peft_model_state_dict
 from safetensors.torch import load_file
-from unsloth import FastLanguageModel
 
 MODEL = os.environ.get("MODEL", "unsloth/Qwen2.5-7B-Instruct-bnb-4bit")
 MAX_SEQ = int(os.environ.get("MAX_SEQ", "8192"))
