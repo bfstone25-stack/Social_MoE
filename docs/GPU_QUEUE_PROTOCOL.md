@@ -40,7 +40,7 @@ cd /root/projects/Social_MoE-dev
 ```
 
 This uses the two adapters already present under `~/models/lora/` and writes
-to a new `eng_expert_v3.jsonl`; it never calls `train_expert.py`.  The broader
+to a new `eng_expert_v4.jsonl`; it never calls `train_expert.py`.  The broader
 `arena_night_v2.sh` remains available only for a deliberately scheduled full
 eval campaign.
 
@@ -80,11 +80,11 @@ answers, or a changed benchmark manifest.
 
 ```bash
 cd /root/projects/Social_MoE-dev/experiments/arena_mini
-python validate_v2.py --expert results/eng_expert_v3.jsonl
+python validate_v2.py --expert results/eng_expert_v4.jsonl
 python validate_v2.py --soc results/soc_v2_2.jsonl \
   --manifest results/soc_v2_2.jsonl.manifest.json
 python report_v2.py \
-  --expert results/eng_expert_v3.jsonl \
+  --expert results/eng_expert_v4.jsonl \
   --eng results/eng_recovery_v2.jsonl \
   --eng results/eng_main_v2.jsonl \
   --soc results/soc_v2_2.jsonl \
@@ -95,6 +95,12 @@ python report_v2.py \
 computes method deltas only on identical `(phase, task, seed)` pairs.  A
 partially finished lease must remain labelled partial, even if its early rows
 look favorable.
+
+Model-authored Python is untrusted.  ENG runs require the Linux
+user/mount/network namespace sandbox (`linux-user-mount-net-v1`); if it cannot
+be created, the evaluator fails closed instead of running the submission as
+the queue-service user.  `eng_expert_v3.jsonl` predates this gate and is
+diagnostic-only; do not combine it with v4 estimates.
 
 Until the active task releases the GPU (or an operator deliberately stops it),
 the worker logs `SKIP: GPU busy` and leaves the queue unchanged.
