@@ -51,6 +51,13 @@ def fmt_ci(ci, suffix="%"):
     return f"{ci[0]:.1f}{suffix} [{ci[1]:.1f}, {ci[2]:.1f}]"
 
 
+def task_success(record):
+    """Use hidden-test completion when available, retaining old JSONL auditability."""
+    if "generalization_success" in record:
+        return bool(record["generalization_success"])
+    return bool(record.get("success") and record.get("hidden_pass") is True)
+
+
 def expert_section(rows):
     valid = [r for r in rows if "error" not in r]
     errors = [r for r in rows if "error" in r]
@@ -63,7 +70,7 @@ def expert_section(rows):
              "|---|---:|---|---|---|---|"]
     for method in sorted(by):
         rs = by[method]
-        success = wilson(sum(bool(r.get("success")) for r in rs), len(rs))
+        success = wilson(sum(task_success(r) for r in rs), len(rs))
         def token_ci(field):
             ci = bootstrap_mean([r.get(field, 0) for r in rs])
             return "—" if ci is None else f"{ci[0]:.0f} [{ci[1]:.0f}, {ci[2]:.0f}]"
@@ -80,7 +87,7 @@ def expert_section(rows):
         lines += ["", "Paired success delta versus `expert_full` (same task and seed; bootstrap 95% CI):", ""]
         for method in sorted(m for m in by if m != "expert_full"):
             alt = {(r["task"], r["seed"]): r for r in by[method]}
-            delta = [int(bool(alt[k].get("success"))) - int(bool(full[k].get("success")))
+            delta = [int(task_success(alt[k])) - int(task_success(full[k]))
                      for k in sorted(full.keys() & alt.keys())]
             ci = bootstrap_mean(delta)
             if ci:
