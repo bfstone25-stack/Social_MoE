@@ -32,9 +32,9 @@ restores that service on exit.  It never stops an unknown GPU process.
 Queue the current eval-only arena run with:
 
 ```bash
-cd /root/projects/Social_MoE
+cd /root/projects/Social_MoE-dev
 ./scripts/enqueue_gpu_eval.sh 45 \
-  'cd /root/projects/Social_MoE/experiments/arena_mini && ./arena_night_v2.sh'
+  'cd /root/projects/Social_MoE-dev/experiments/arena_mini && ./arena_night_v2.sh'
 ```
 
 Until the active task releases the GPU (or an operator deliberately stops it),
