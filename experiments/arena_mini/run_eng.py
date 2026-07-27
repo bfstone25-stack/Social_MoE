@@ -24,6 +24,7 @@ except ImportError:  # pragma: no cover - exercised by `python run_eng.py`
 # v2: 全部可用环境变量覆盖,供缩放梯队/专家臂复用同一个 runner
 #   RESULTS=results/eng_1.5b.jsonl SEEDS=1,2 python run_eng.py main robust
 RESULTS = os.environ.get("RESULTS", "results/eng_results.jsonl")
+CACHE_PATH = os.environ.get("CACHE_PATH", "cache/llm_cache.jsonl")
 SEEDS = [int(s) for s in os.environ.get("SEEDS", "1,2,3").split(",")]
 DROPOUT_RATE = 0.25
 # expert 阶段:coder 挂参数隔离 LoRA 专家(llm_server 需以 ADAPTERS=... 启动)
@@ -88,7 +89,7 @@ def episodes(phase):
 
 def main():
     phases = sys.argv[1:] or ["main", "ablation", "robust"]
-    llm = LLM()
+    llm = LLM(cache_path=CACHE_PATH)
     done = load_done()
     os.makedirs("results", exist_ok=True)
 

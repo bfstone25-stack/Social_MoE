@@ -29,13 +29,18 @@ On WSL, the queue service may temporarily stop the explicitly configured
 low-priority `win-llm` service only after a queue job has claimed a lease; it
 restores that service on exit.  It never stops an unknown GPU process.
 
-Queue the current eval-only arena run with:
+Queue the existing-adapter evaluation with:
 
 ```bash
 cd /root/projects/Social_MoE-dev
 ./scripts/enqueue_gpu_eval.sh 45 \
-  'cd /root/projects/Social_MoE-dev/experiments/arena_mini && ./arena_night_v2.sh'
+  'cd /root/projects/Social_MoE-dev/experiments/arena_mini && ./run_expert_eval.sh'
 ```
+
+This uses the two adapters already present under `~/models/lora/` and writes
+to a new `eng_expert_v2.jsonl`; it never calls `train_expert.py`.  The broader
+`arena_night_v2.sh` remains available only for a deliberately scheduled full
+eval campaign.
 
 Until the active task releases the GPU (or an operator deliberately stops it),
 the worker logs `SKIP: GPU busy` and leaves the queue unchanged.
