@@ -49,6 +49,21 @@ only semantic correction is `code_extraction=markdown-fence-eof-v2`: code
 after a Python fence is extracted even if generation ends before the closing
 backticks.  The AST and visible/hidden CI remain the outcome authority.
 
+**First complete arm (2026-07-28 05:24 CST).** `expert_full` completed all 24
+episodes: 19 passed visible and hidden CI, while five failed visible CI.  This
+is a single arm, not evidence that adapter routing improves success.  The
+recorded failures include a CSV syntax error, two base-conversion failures
+(one logical and one syntax), and two duration-parser visible-test failures.
+
+**Cache and ablation boundary.** The LLM cache is deliberately keyed by the
+actual model request (messages, generation settings, seed, adapter), not by
+method name.  Thus a `wo_tom` episode can reuse an identical first-pass request
+from `expert_full`; its `duration_s` may be near zero.  Wall-clock duration is
+not an expert-comparison metric.  Success and communication remain measured
+from the same deterministic response.  More importantly, turning ToM off has
+no behavioral opportunity on an episode that succeeds before a reroute: the
+ToM comparison is informative only on failures, retries, or dropout paths.
+
 **Next evidence gate.** Complete all three 24-episode adapter arms, validate
 their manifest and JSONL, then calculate paired success and communication
 differences.  Only then decide whether a uniformly applied static-feedback
