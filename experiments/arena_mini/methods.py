@@ -146,7 +146,28 @@ def _seed(base_seed: int, idx: int) -> int:
     return (base_seed * 100003 + idx * 7919) % (2 ** 31)
 
 
-def _finalize(task, code, success, rounds, meter, drop, t0):
+def _failure_category(success, visible_log, hidden_failure, hidden_log):
+    """Stable, conservative audit label for a failed episode."""
+    if not success:
+        text = visible_log or ""
+        if "SANDBOX_" in text:
+            return "visible_sandbox_error"
+        for name, label in (("SyntaxError", "visible_syntax_error"),
+                            ("NameError", "visible_name_error"),
+                            ("Timeout", "visible_timeout"),
+                            ("TIMEOUT", "visible_timeout")):
+            if name in text:
+                return label
+        return "visible_test_failure"
+    if hidden_failure:
+        text = hidden_log or ""
+        if "SyntaxError" in text:
+            return "hidden_syntax_error"
+        return "hidden_test_failure"
+    return None
+
+
+def _finalize(task, code, success, rounds, meter, drop, t0, visible_log=""):
     """Settle visible/hidden task outcomes and recovery metrics."""
     hidden_pass, hidden_log = None, None
     if success and code:
@@ -163,6 +184,7 @@ def _finalize(task, code, success, rounds, meter, drop, t0):
     recovery = None
     if drop.first_drop_round is not None and success:
         recovery = max(0, rounds - drop.first_drop_round)
+    failure_category = _failure_category(success, visible_log, hidden_failure, hidden_log)
     return dict(
         success=success, visible_success=success,
         generalization_success=generalization_success,
@@ -172,7 +194,8 @@ def _finalize(task, code, success, rounds, meter, drop, t0):
         suspected_test_overfit=suspected_test_overfit,
         final_code=code, final_code_sha256=(
             hashlib.sha256(code.encode()).hexdigest() if code else None),
-        hidden_log=hidden_log, first_drop_round=drop.first_drop_round,
+        visible_log=visible_log, hidden_log=hidden_log,
+        failure_category=failure_category, first_drop_round=drop.first_drop_round,
         recovery_rounds=recovery, duration_s=round(time.time() - t0, 1),
         **meter.details(),
     )
@@ -217,7 +240,7 @@ def autogen_sup(task, seed, llm, dropout_rate=0.0, flags=None):
             success, ci_log = run_tests(code, task["visible_tests"])
             if success:
                 break
-    return _finalize(task, code, success, rnd, meter, drop, t0)
+    return _finalize(task, code, success, rnd, meter, drop, t0, ci_log)
 
 
 # ---------------------------------------------------------------- 基线 2: CAMEL 双智能体
@@ -254,7 +277,7 @@ def camel_2a(task, seed, llm, dropout_rate=0.0, flags=None):
                   "content": f"任务:{spec}\n\n代码:\n{code}\nCI日志:{ci_log}\n请简短批评与指示。"}],
                 max_tokens=256, seed=_seed(seed, meter.calls))
             meter.deliver(critique, 1, "dialogue")
-    return _finalize(task, code, success, rnd, meter, drop, t0)
+    return _finalize(task, code, success, rnd, meter, drop, t0, ci_log)
 
 
 # ---------------------------------------------------------------- 基线 3: MetaGPT 流水线
@@ -275,7 +298,7 @@ def metagpt_pipe(task, seed, llm, dropout_rate=0.0, flags=None):
     prd = "" if drop.down(1) else stage("你是产品经理,写极简 PRD(要点列表)。", f"任务:{spec}")
     design = "" if drop.down(1) else stage("你是架构师,给出函数设计与边界情况列表。",
                                            f"任务:{spec}\nPRD:{prd}")
-    code, ci_log, success, rnd = "", "", False, 0
+    code, ci_log, visible_log, success, rnd = "", "", "", False, 0
     for rnd in range(1, MAX_ROUNDS + 1):   # 流水线原型是单次修复;给同等 CI 预算保公平
         if not drop.down(rnd):
             out = stage("你是工程师,输出完整可运行的 python 代码块。",
@@ -286,12 +309,13 @@ def metagpt_pipe(task, seed, llm, dropout_rate=0.0, flags=None):
                 code = new_code
         if code:
             success, ci_log = run_tests(code, task["visible_tests"])
+            visible_log = ci_log
             if success:
                 break
             if not drop.down(rnd):
                 ci_log = stage("你是 QA,根据 CI 日志写简短缺陷报告与修复建议。",
                                f"代码:\n{code}\nCI日志:{ci_log}")
-    return _finalize(task, code, success, rnd, meter, drop, t0)
+    return _finalize(task, code, success, rnd, meter, drop, t0, visible_log)
 
 
 # ---------------------------------------------------------------- 本文方法: Social-MoE
@@ -409,7 +433,7 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
                     "critic",
                     f"任务:{spec}\n代码:\n{code}\nCI日志:{board['ci_log']}\n"
                     f"请定位根因并给出修复指示。", mt=256)
-    return _finalize(task, code, success, rnd, meter, drop, t0)
+    return _finalize(task, code, success, rnd, meter, drop, t0, board["ci_log"])
 
 
 METHODS = {
