@@ -165,6 +165,28 @@ def soc_section(rows):
     for (method, kind), rs in sorted(by.items()):
         ci = wilson(sum(bool(r.get("correct")) for r in rs), len(rs))
         lines.append(f"| {method} | {kind} | {len(rs)} | {fmt_ci(ci)} |")
+
+    # All methods answer the same manifest items.  Report only completed
+    # intersections so a resumable queue lease cannot manufacture a method
+    # advantage through a different subset of questions.
+    reference = {(r["item"], r.get("kind", "unknown")): r
+                 for r in valid if r.get("method") == "social_moe"}
+    comparisons = []
+    for method in sorted({r.get("method", "unknown") for r in valid} - {"social_moe"}):
+        candidate = {(r["item"], r.get("kind", "unknown")): r
+                     for r in valid if r.get("method") == method}
+        for kind in sorted({key[1] for key in reference.keys() & candidate.keys()}):
+            keys = sorted(key for key in reference.keys() & candidate.keys() if key[1] == kind)
+            delta = [int(bool(reference[key].get("correct"))) -
+                     int(bool(candidate[key].get("correct"))) for key in keys]
+            ci = bootstrap_mean(delta)
+            if ci:
+                comparisons.append(
+                    f"- `social_moe` vs `{method}` / `{kind}`: n={len(delta)}, "
+                    f"Δ={100 * ci[0]:+.1f}pp [{100 * ci[1]:+.1f}, {100 * ci[2]:+.1f}]"
+                )
+    if comparisons:
+        lines += ["", "Paired accuracy deltas (same manifest items):", ""] + comparisons
     return lines
 
 
