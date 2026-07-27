@@ -23,11 +23,12 @@ RESULTS = os.environ.get("RESULTS", "results/soc_v2_results.jsonl")
 CACHE_PATH = os.environ.get("CACHE_PATH", "cache/llm_cache.jsonl")
 MANIFEST_PATH = os.environ.get("MANIFEST_PATH", RESULTS + ".manifest.json")
 PARSER_VERSION = "v2.1"
+BENCHMARK_VERSION = "v2.2"
 METHODS = ["autogen", "generative_agents", "social_moe"]
 
 
 def run_item(llm, method, it):
-    stable_seed = zlib.crc32(f"v2:{method}:{it['id']}".encode()) % (2**31)
+    stable_seed = zlib.crc32(f"{BENCHMARK_VERSION}:{method}:{it['id']}".encode()) % (2**31)
     msgs = build_prompt(method, it)
     # v2 是三选一,把作答指令里的 A/B 扩成 A/B/C
     msgs[-1]["content"] = msgs[-1]["content"].replace(
@@ -53,7 +54,8 @@ def main():
     items = gen_items_v2(seed=17, n_moves=n_moves)
     canonical_items = json.dumps(items, ensure_ascii=False, sort_keys=True)
     manifest = {
-        "benchmark": "SOC-Reason-Mini-v2",
+        "benchmark": f"SOC-Reason-Mini-{BENCHMARK_VERSION}",
+        "benchmark_version": BENCHMARK_VERSION,
         "generator_seed": 17,
         "n_moves": n_moves,
         "n_items": len(items),
@@ -86,7 +88,9 @@ def main():
             rec = dict(method=method, item=it["id"], kind=it["kind"],
                        n_moves=n_moves, answer=it["answer"], pred=pred,
                        correct=(pred == it["answer"]),
-                       parser_version=PARSER_VERSION, raw_response=raw_response)
+                       parser_version=PARSER_VERSION,
+                       benchmark_version=BENCHMARK_VERSION,
+                       norm_rule=it.get("norm_rule"), raw_response=raw_response)
             with open(RESULTS, "a") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             print(f"[{n}/{total}] {method} {it['id']} ok={rec['correct']} "

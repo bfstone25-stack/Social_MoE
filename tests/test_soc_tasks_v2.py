@@ -37,6 +37,17 @@ def test_v2_generator_is_stable_across_python_hash_seeds():
     assert first == second
 
 
+def test_norm_items_keep_gold_rule_for_audit_without_leaking_priority_labels():
+    norms = [item for item in gen_items_v2(seed=17, n_moves=4) if item["kind"] == "norm"]
+    assert norms
+    for item in norms:
+        assert item["norm_rule"]
+        assert item["norm_rationale"]
+        assert "硬:" not in item["question"]
+        assert "软:" not in item["question"]
+        assert "硬约束优先" not in item["question"]
+
+
 def test_v2_parser_accepts_common_chinese_answer_markers():
     assert parse_answer_v2("分析后，最终答案：Ｃ") == "C"
     assert parse_answer_v2("答案是 B。") == "B"
