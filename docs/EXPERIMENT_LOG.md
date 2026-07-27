@@ -64,6 +64,14 @@ from the same deterministic response.  More importantly, turning ToM off has
 no behavioral opportunity on an episode that succeeds before a reroute: the
 ToM comparison is informative only on failures, retries, or dropout paths.
 
+**Complete ToM pairing (2026-07-28 05:34 CST).** On the shared 24 episode
+keys, `expert_full` obtained 19 generalization successes and `expert_wo_tom`
+obtained 20. Mean recorded communication was 541 versus 501 tokens. The only
+discordant episode was `eng10_base` / seed 2: full ToM ended in a visible syntax
+failure (1190 tokens), while w/o ToM succeeded (454 tokens). This is a
+negative result for the paper-direction ToM success/cost claim in this scaled
+configuration, not evidence that disabling ToM generally improves models.
+
 **Next evidence gate.** Complete all three 24-episode adapter arms, validate
 their manifest and JSONL, then calculate paired success and communication
 differences.  Only then decide whether a uniformly applied static-feedback
