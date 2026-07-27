@@ -8,12 +8,21 @@ import json
 import os
 import time
 import zlib
+import hashlib
 
-from backbone import LLM
-from soc_tasks_v2 import gen_items_v2, parse_answer_v2
-from soc_tasks import build_prompt   # 三种脚手架沿用 v1(机制不变,题变难)
+try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
+    from .backbone import LLM
+    from .soc_tasks_v2 import gen_items_v2, parse_answer_v2
+    from .soc_tasks import build_prompt
+except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
+    from backbone import LLM
+    from soc_tasks_v2 import gen_items_v2, parse_answer_v2
+    from soc_tasks import build_prompt
 
-RESULTS = "results/soc_v2_results.jsonl"
+RESULTS = os.environ.get("RESULTS", "results/soc_v2_results.jsonl")
+CACHE_PATH = os.environ.get("CACHE_PATH", "cache/llm_cache.jsonl")
+MANIFEST_PATH = os.environ.get("MANIFEST_PATH", RESULTS + ".manifest.json")
+PARSER_VERSION = "v2.1"
 METHODS = ["autogen", "generative_agents", "social_moe"]
 
 
@@ -24,17 +33,17 @@ def run_item(llm, method, it):
     msgs[-1]["content"] = msgs[-1]["content"].replace(
         "最终答案: A 或 最终答案: B", "最终答案: A / B / C")
     text = llm.chat(msgs, max_tokens=448, temperature=0.3, seed=stable_seed)
-    return parse_answer_v2(text)
+    return parse_answer_v2(text), text
 
 
 def main():
-    llm = LLM()
+    llm = LLM(cache_path=CACHE_PATH)
     os.makedirs("results", exist_ok=True)
 
     # ---- pilot: 用 direct(autogen) 基线校准难度 ----
     for n_moves in (4, 6):
         pilot = gen_items_v2(seed=17, n_moves=n_moves)[:24]
-        ok = sum(run_item(llm, "autogen", it) == it["answer"] for it in pilot)
+        ok = sum(run_item(llm, "autogen", it)[0] == it["answer"] for it in pilot)
         acc = ok / len(pilot)
         print(f"[pilot] n_moves={n_moves} direct_acc={acc:.2f}", flush=True)
         if acc <= 0.85:
@@ -42,6 +51,20 @@ def main():
     print(f"[pilot] 选定难度 n_moves={n_moves}", flush=True)
 
     items = gen_items_v2(seed=17, n_moves=n_moves)
+    canonical_items = json.dumps(items, ensure_ascii=False, sort_keys=True)
+    manifest = {
+        "benchmark": "SOC-Reason-Mini-v2",
+        "generator_seed": 17,
+        "n_moves": n_moves,
+        "n_items": len(items),
+        "items_sha256": hashlib.sha256(canonical_items.encode()).hexdigest(),
+        "parser_version": PARSER_VERSION,
+        "items": items,
+    }
+    with open(MANIFEST_PATH, "w") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+    print(f"[manifest] {MANIFEST_PATH} items={len(items)} "
+          f"sha256={manifest['items_sha256']}", flush=True)
     done = set()
     if os.path.exists(RESULTS):
         with open(RESULTS) as f:
@@ -59,10 +82,11 @@ def main():
             if (method, it["id"]) in done:
                 continue
             t0 = time.time()
-            pred = run_item(llm, method, it)
+            pred, raw_response = run_item(llm, method, it)
             rec = dict(method=method, item=it["id"], kind=it["kind"],
                        n_moves=n_moves, answer=it["answer"], pred=pred,
-                       correct=(pred == it["answer"]))
+                       correct=(pred == it["answer"]),
+                       parser_version=PARSER_VERSION, raw_response=raw_response)
             with open(RESULTS, "a") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             print(f"[{n}/{total}] {method} {it['id']} ok={rec['correct']} "

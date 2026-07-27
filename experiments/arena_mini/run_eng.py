@@ -12,9 +12,14 @@ import os
 import sys
 import time
 
-from backbone import LLM
-from eng_tasks import TASKS
-from methods import ABLATIONS, METHODS
+try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
+    from .backbone import LLM
+    from .eng_tasks import TASKS
+    from .methods import ABLATIONS, METHODS
+except ImportError:  # pragma: no cover - exercised by `python run_eng.py`
+    from backbone import LLM
+    from eng_tasks import TASKS
+    from methods import ABLATIONS, METHODS
 
 # v2: 全部可用环境变量覆盖,供缩放梯队/专家臂复用同一个 runner
 #   RESULTS=results/eng_1.5b.jsonl SEEDS=1,2 python run_eng.py main robust
@@ -32,7 +37,12 @@ def load_done():
             for line in f:
                 try:
                     r = json.loads(line)
-                    done.add((r["phase"], r["method"], r["task"], r["seed"]))
+                    # Transport/model failures are not observations.  Keep
+                    # their JSONL line for audit, but retry the same episode
+                    # on the next bounded GPU lease rather than silently
+                    # dropping it from the denominator.
+                    if "error" not in r:
+                        done.add((r["phase"], r["method"], r["task"], r["seed"]))
                 except Exception:
                     pass
     return done
@@ -95,7 +105,7 @@ def main():
             try:
                 res = fn(task, seed, llm, dropout_rate=dr, flags=flags)
             except Exception as e:
-                res = dict(success=False, error=str(e)[:300])
+                res = dict(success=False, error=str(e)[:300], retryable=True)
             rec = dict(phase=ph, method=mname, task=task["id"], seed=seed,
                        dropout=dr, **res)
             with open(RESULTS, "a") as f:

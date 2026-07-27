@@ -36,7 +36,7 @@ def _sim_story(rng, n_chars=4, n_moves=4):
     for i in range(1, n_moves + 1):
         # 随机进出事件(制造观察缺口)
         if len(present) > 2 and rng.random() < 0.8:
-            leaver = rng.choice([c for c in present])
+            leaver = rng.choice(sorted(present))
             present.discard(leaver)
             lines.append(f"{leaver}离开了房间。")
         elif len(present) < n_chars and rng.random() < 0.4:
@@ -44,7 +44,10 @@ def _sim_story(rng, n_chars=4, n_moves=4):
             present.add(comer)
             lines.append(f"{comer}回到了房间。")
 
-        mover = rng.choice(list(present))
+        # ``present`` is a set.  Sorting is essential: Python's randomized set
+        # iteration otherwise changes the generated benchmark across hosts even
+        # when the experiment seed is identical.
+        mover = rng.choice(sorted(present))
         new_loc = places[i]
         peeker = None
         # 偷看事件:某个不在场者从窗外看到,但屋里人不知道
@@ -159,9 +162,22 @@ def gen_items_v2(n_tom1=30, n_tom2=25, n_decept=25, n_norm=20, seed=17, n_moves=
 
 
 def parse_answer_v2(text: str):
+    """Parse a final A/B/C answer without treating prompt echoes as answers.
+
+    Arena v2 originally accepted only an ASCII ``最终答案: X`` marker.  The
+    model often emits a full-width colon or wording such as ``答案是 C``;
+    those responses were incorrectly counted as wrong.  Explicit answer
+    markers take precedence, and only then do we fall back to an isolated
+    final option letter.  The raw response is retained by ``run_soc_v2`` for
+    audit rather than silently trusting this parser.
+    """
     import re
-    m = re.findall(r"最终答案[::]?\s*([ABC])", text or "")
+    text = (text or "").upper().translate(str.maketrans("ＡＢＣ：", "ABC:"))
+    m = re.findall(
+        r"(?:最终答案|答案|选择|选项)\s*(?:是|为|:)?\s*(?:选项\s*)?([ABC])",
+        text,
+    )
     if m:
         return m[-1]
-    m = re.findall(r"\b([ABC])\b", text or "")
+    m = re.findall(r"(?<![A-Z])([ABC])(?![A-Z])", text)
     return m[-1] if m else None
