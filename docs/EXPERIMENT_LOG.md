@@ -1,0 +1,41 @@
+# Experiment log
+
+This log records *observations*, not conclusions.  A partial run, a failed
+validation gate, or an old benchmark version must not be used to support a
+paper claim.
+
+## 2026-07-28 — adapter-routing evaluation v5 (in progress)
+
+**Run identity.** `experiments/arena_mini/results/eng_expert_v5.jsonl` on the
+Windows WSL GPU worker.  This is an evaluation of two already-existing LoRA
+adapters, not a training run.  The v5 manifest requires the Linux user/mount/
+network namespace sandbox and explicit attention masks; v3 and v4 are
+diagnostic-only because they lack respectively the sandbox and mask fix.
+
+**Scheduler.** The shared WSL queue grants a 45-minute FIFO lease, then
+rotates a still-running job to the tail.  The planned order is adapter v5,
+SOC v2.3, deterministic recovery, then engineering main.  This makes GPU use
+fair across sessions; it does not alter a task result.
+
+**Snapshot at 2026-07-28 04:38 CST.** 19 of 72 adapter episodes had completed,
+all from `expert_full`; 17 were successful.  This is an incomplete single arm,
+so it is not a routing result and must not be compared with the paper or the
+random-routing control.
+
+Two observed failures are model-output defects, not infrastructure failures:
+
+| Task / seed | Final artifact observation | Interpretation |
+|---|---|---|
+| `eng06_csv` / 1 | Contains `i = 0 = 0`; it cannot compile. | Visible syntax failure after four rounds. |
+| `eng10_base` / 1 | Compiles but uses digit table `0122011111111111`. | Visible semantic/logic failure after four rounds. |
+
+The initial WSL process was started before the current structured
+`failure_category` fields were imported, so these first rows do not carry the
+new category or visible-test log.  Their outcome and final-code hash are still
+present.  After the queue rotates and the job resumes, it will load the current
+code and record the richer fields.  Do not backfill missing logs by inference.
+
+**Next evidence gate.** Complete all three 24-episode adapter arms, validate
+their manifest and JSONL, then calculate paired success and communication
+differences.  Only then decide whether a uniformly applied static-feedback
+mechanism is justified.  No task-specific prompt or test change is permitted.
