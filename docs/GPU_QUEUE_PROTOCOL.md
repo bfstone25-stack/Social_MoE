@@ -28,6 +28,8 @@ checks GPU utilization and memory, so it does not preempt a running task.
 On WSL, the queue service may temporarily stop the explicitly configured
 low-priority `win-llm` service only after a queue job has claimed a lease; it
 restores that service on exit.  It never stops an unknown GPU process.
+WSL may retain CUDA memory briefly after the service exits; the worker accepts
+that state only when `nvidia-smi` reports no remaining compute PID.
 
 Queue the existing-adapter evaluation with:
 

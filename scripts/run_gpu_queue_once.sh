@@ -59,6 +59,15 @@ gpu_is_busy() {
   [ "$GPU_UTIL" -gt "$BUSY_UTILIZATION" ] || [ "$GPU_MEM" -gt "$BUSY_MEMORY_MB" ]
 }
 
+gpu_has_compute_process() {
+  # WSL can report several GiB of driver-retained memory for a short period
+  # after a CUDA process exits.  A PID is the authoritative signal here: do
+  # not bypass an unknown compute process merely because the configured idle
+  # service was stopped.
+  nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits 2>/dev/null \
+    | awk '/^[[:space:]]*[1-9][0-9]*[[:space:]]*$/ { found=1 } END { exit !found }'
+}
+
 if ! command -v nvidia-smi >/dev/null; then
   log "SKIP: nvidia-smi unavailable"
   exit 0
@@ -109,8 +118,12 @@ if gpu_is_busy; then
     fi
   fi
   if gpu_is_busy; then
-    log "SKIP: GPU busy util=${GPU_UTIL}% mem=${GPU_MEM}MiB"
-    exit 0
+    if [ "$IDLE_SERVICE_STOPPED" = "1" ] && ! gpu_has_compute_process; then
+      log "LEASE: accepting WSL driver-retained memory util=${GPU_UTIL}% mem=${GPU_MEM}MiB (no compute PID)"
+    else
+      log "SKIP: GPU busy util=${GPU_UTIL}% mem=${GPU_MEM}MiB"
+      exit 0
+    fi
   fi
 fi
 
