@@ -54,6 +54,34 @@ def validate_expert(rows):
     return errors
 
 
+def validate_expert_manifest(path):
+    """Require provenance needed for the post-hardening expert evidence arm."""
+    errors = []
+    values = {}
+    try:
+        with open(path) as f:
+            for line in f:
+                if "=" in line:
+                    key, value = line.rstrip("\n").split("=", 1)
+                    values[key] = value
+    except OSError as exc:
+        return [f"expert manifest unavailable: {exc}"]
+    required = {
+        "kind": "existing-adapter-eval",
+        "training_started": "false",
+        "code_execution_sandbox": "linux-user-mount-net-v1",
+        "attention_mask": "explicit-v1",
+    }
+    for key, expected in required.items():
+        if values.get(key) != expected:
+            errors.append(
+                f"expert manifest {key}={values.get(key)!r}, expected {expected!r}"
+            )
+    if not values.get("git_commit"):
+        errors.append("expert manifest missing git_commit")
+    return errors
+
+
 def validate_soc(rows, manifest):
     errors, seen = [], set()
     canonical = json.dumps(manifest["items"], ensure_ascii=False, sort_keys=True)
@@ -78,12 +106,16 @@ def validate_soc(rows, manifest):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--expert")
+    parser.add_argument("--expert-manifest",
+                        help="required provenance manifest; defaults to <expert>.manifest.txt")
     parser.add_argument("--soc")
     parser.add_argument("--manifest")
     args = parser.parse_args()
     errors = []
     if args.expert:
         errors.extend(validate_expert(load_jsonl(args.expert)))
+        manifest_path = args.expert_manifest or f"{args.expert}.manifest.txt"
+        errors.extend(validate_expert_manifest(manifest_path))
     if args.soc:
         if not args.manifest:
             parser.error("--manifest is required with --soc")
