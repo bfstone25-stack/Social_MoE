@@ -53,5 +53,14 @@ cd /root/projects/Social_MoE-dev
   'cd /root/projects/Social_MoE-dev/experiments/arena_mini && ./run_soc_v2_eval.sh'
 ```
 
+For the deterministic dropout/recovery arm, use the bare-backbone runner and
+keep its JSONL separate from v1's random-dropout observations:
+
+```bash
+cd /root/projects/Social_MoE-dev
+./scripts/enqueue_gpu_eval.sh 45 \
+  'cd /root/projects/Social_MoE-dev/experiments/arena_mini && ./run_eng_eval.sh recovery'
+```
+
 Until the active task releases the GPU (or an operator deliberately stops it),
 the worker logs `SKIP: GPU busy` and leaves the queue unchanged.
