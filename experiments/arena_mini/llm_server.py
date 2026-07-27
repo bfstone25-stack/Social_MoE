@@ -14,6 +14,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import torch
+from peft import PeftModel, get_peft_model_state_dict
+from safetensors.torch import load_file
 from unsloth import FastLanguageModel
 
 MODEL = os.environ.get("MODEL", "unsloth/Qwen2.5-7B-Instruct-bnb-4bit")
@@ -24,20 +26,38 @@ print(f"[server] loading model {MODEL} ...", flush=True)
 model, tok = FastLanguageModel.from_pretrained(
     model_name=MODEL, max_seq_length=MAX_SEQ, load_in_4bit=True,
 )
-FastLanguageModel.for_inference(model)
 
 # --- 可选:预载参数隔离专家(LoRA adapter 热切换) ---
 ADAPTERS = {}
 for spec in filter(None, os.environ.get("ADAPTERS", "").split(",")):
     name, path = spec.split("=", 1)
     try:
-        model.load_adapter(path, adapter_name=name)
+        # FastLanguageModel returns a Transformers model with PeftAdapterMixin.
+        # With the WSL Transformers 5 / PEFT 0.19 pair, that mixin injects a
+        # newly named adapter but does not remap default checkpoint keys, which
+        # silently leaves all LoRA weights freshly initialized.  Wrapping the
+        # first adapter in PeftModel and using its loader for subsequent ones
+        # preserves the documented checkpoint-key remapping behavior.
+        if not ADAPTERS:
+            model = PeftModel.from_pretrained(
+                model, path, adapter_name=name, local_files_only=True,
+            )
+        else:
+            model.load_adapter(path, adapter_name=name, local_files_only=True)
+
+        saved = load_file(os.path.join(path, "adapter_model.safetensors"), device="cpu")
+        loaded = get_peft_model_state_dict(model, adapter_name=name)
+        if saved.keys() != loaded.keys() or any(
+            not torch.equal(saved[key].cpu(), loaded[key].cpu()) for key in saved
+        ):
+            raise RuntimeError("adapter checkpoint verification failed")
         ADAPTERS[name] = path
-        print(f"[server] adapter loaded: {name} <- {path}", flush=True)
+        print(f"[server] adapter verified: {name} <- {path}", flush=True)
     except Exception as e:
-        print(f"[server] !!! adapter {name} load failed: {e}", flush=True)
+        raise RuntimeError(f"adapter {name} load failed: {e}") from e
+FastLanguageModel.for_inference(model)
 if ADAPTERS:
-    model.disable_adapters()   # 默认裸底座
+    model.disable_adapter_layers()   # 默认裸底座
 print("[server] model ready", flush=True)
 
 LOCK = threading.Lock()
@@ -51,10 +71,10 @@ def _set_adapter(name):
         return
     try:
         if name and name in ADAPTERS:
-            model.enable_adapters()
             model.set_adapter(name)
+            model.enable_adapter_layers()
         else:
-            model.disable_adapters()
+            model.disable_adapter_layers()
     except Exception as e:
         print(f"[server] adapter switch({name}) failed: {e}", flush=True)
 
