@@ -76,3 +76,39 @@ configuration, not evidence that disabling ToM generally improves models.
 their manifest and JSONL, then calculate paired success and communication
 differences.  Only then decide whether a uniformly applied static-feedback
 mechanism is justified.  No task-specific prompt or test change is permitted.
+
+## 2026-07-28 — v2 scaled replication round completed
+
+**Completion and validation.** The WSL FIFO queue completed all planned
+evaluation-only jobs: `eng_recovery_v2.jsonl` (48 records),
+`eng_main_v2.jsonl` (144), `eng_expert_v6.jsonl` (72), and
+`soc_v2_3.jsonl` (276). `validate_v2.py` returned `VALID` for both the v6
+expert file and the v2.3 SOC file/manifest.  No new adapter or backbone
+training was started.
+
+**ENG main.** On 36 episodes per method, Social-MoE had 72.2% generalization
+success, exceeding AutoGen-supervisor (50.0%) and MetaGPT-pipeline (44.4%),
+but not CAMEL-2A (77.8%). Its paired difference against CAMEL was +5.6pp with
+a bootstrap interval of [-11.1,+22.2], so this is neither a best-method nor a
+reliable deficit claim. Total artifact flow was 1040 tokens: below AutoGen
+(1625) and MetaGPT (1120), above CAMEL (408).
+
+**Recovery and SOC.** Deterministic recovery produced 66.7% (8/12) for
+Social-MoE, tied with AutoGen and CAMEL and above MetaGPT (41.7%); the set is
+too small for a dropout-robustness claim. On valid SOC v2.3, Social-MoE scored
+100% on norms (20 items), 24% on deception (25), and 40.4% on ToM (47).
+It beat AutoGen on norms/deception but trailed Generative Agents on deception
+and AutoGen on ToM. There were 19 parser-empty responses, reported rather than
+discarded. Earlier SOC v2.1/v2.2 results remain invalid and are not combined.
+
+**Adapter ablations.** The complete v6 arms gave routed full 19/24 (79.2%),
+random-routing 17/24 (70.8%), and no-ToM 20/24 (83.3%) generalization success.
+Random routing is directionally worse than full (paired -8.3pp,
+[-25.0,+8.3]) but not precise. No-ToM is directionally better (+4.2pp,
+[0.0,+12.5]), contrary to the paper claim. This round therefore supports
+neither a ToM improvement claim nor a statistically resolved R-MoE claim.
+
+**Report.** The machine-generated, validated summary is
+`experiments/arena_mini/results/REPORT_V2.md` on the WSL evaluation checkout.
+This record describes a scaled Qwen-7B/adapter study, not a direct reproduction
+of the paper's N=16--512 five-seed tables.
