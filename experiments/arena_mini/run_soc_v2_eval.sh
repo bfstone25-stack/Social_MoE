@@ -27,6 +27,9 @@ if [ ! -f "${RESULTS}.run.txt" ]; then
     printf 'kind=hard-soc-v2-eval\n'
     printf 'git_commit=%s\n' "$(git -C "$SCRIPT_DIR/../.." rev-parse HEAD)"
     printf 'model=%s\n' "$MODEL"
+    printf 'eval_protocol_version=%s\n' \
+      "${EVAL_PROTOCOL_VERSION:-v2.3-answer-last-unbounded}"
+    printf 'answer_first=%s\n' "${ANSWER_FIRST:-0}"
     printf 'started_at=%s\n' "$(date --iso-8601=seconds)"
     printf 'training_started=false\n'
   } > "${RESULTS}.run.txt"

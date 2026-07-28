@@ -90,6 +90,7 @@ def validate_soc(rows, manifest):
     if actual != manifest.get("items_sha256"):
         errors.append("manifest items_sha256 mismatch")
     items = {item["id"]: item for item in manifest["items"]}
+    protocol = manifest.get("eval_protocol_version")
     for index, row in enumerate(rows, 1):
         key = (row.get("method"), row.get("item"))
         if key in seen:
@@ -101,6 +102,8 @@ def validate_soc(rows, manifest):
             continue
         if row.get("answer") != item["answer"] or row.get("kind") != item["kind"]:
             errors.append(f"row {index}: manifest answer/kind mismatch")
+        if protocol and row.get("eval_protocol_version") != protocol:
+            errors.append(f"row {index}: eval protocol mismatch")
     return errors
 
 

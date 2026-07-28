@@ -24,12 +24,15 @@ CACHE_PATH = os.environ.get("CACHE_PATH", "cache/llm_cache.jsonl")
 MANIFEST_PATH = os.environ.get("MANIFEST_PATH", RESULTS + ".manifest.json")
 PARSER_VERSION = "v2.1"
 BENCHMARK_VERSION = "v2.3"
+EVAL_PROTOCOL_VERSION = os.environ.get(
+    "EVAL_PROTOCOL_VERSION", "v2.3-answer-last-unbounded")
+ANSWER_FIRST = os.environ.get("ANSWER_FIRST", "0") == "1"
 METHODS = ["autogen", "generative_agents", "social_moe"]
 
 
 def run_item(llm, method, it):
     stable_seed = zlib.crc32(f"{BENCHMARK_VERSION}:{method}:{it['id']}".encode()) % (2**31)
-    msgs = build_prompt(method, it)
+    msgs = build_prompt(method, it, answer_first=ANSWER_FIRST)
     # v2 是三选一,把作答指令里的 A/B 扩成 A/B/C
     msgs[-1]["content"] = msgs[-1]["content"].replace(
         "最终答案: A 或 最终答案: B", "最终答案: A / B / C")
@@ -61,6 +64,11 @@ def main():
         "n_items": len(items),
         "items_sha256": hashlib.sha256(canonical_items.encode()).hexdigest(),
         "parser_version": PARSER_VERSION,
+        "eval_protocol_version": EVAL_PROTOCOL_VERSION,
+        "response_protocol": (
+            "answer-first-bounded-v1" if ANSWER_FIRST
+            else "answer-last-unbounded-v1"
+        ),
         "items": items,
     }
     with open(MANIFEST_PATH, "w") as f:
@@ -90,6 +98,7 @@ def main():
                        correct=(pred == it["answer"]),
                        parser_version=PARSER_VERSION,
                        benchmark_version=BENCHMARK_VERSION,
+                       eval_protocol_version=EVAL_PROTOCOL_VERSION,
                        norm_rule=it.get("norm_rule"), raw_response=raw_response)
             with open(RESULTS, "a") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
