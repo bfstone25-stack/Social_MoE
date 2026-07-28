@@ -194,6 +194,10 @@ def soc_section(rows):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--expert", default="results/eng_expert_v6.jsonl")
+    parser.add_argument(
+        "--expert-extra", action="append", default=[],
+        help="additional expert JSONL arm to merge into the paired expert table",
+    )
     parser.add_argument("--expert-expected-per-method", type=int, default=24,
                         help="planned episodes per expert method; 24 = 12 tasks × 2 seeds")
     parser.add_argument("--eng", action="append", default=[],
@@ -205,8 +209,11 @@ def main():
              "This is a scaled study, not a direct reproduction of the paper's "
              "N=16–512, five-seed tables. Intervals quantify only the observed "
              "Arena samples and do not license extrapolation.", ""]
+    expert_rows = load_jsonl(args.expert)
+    for path in args.expert_extra:
+        expert_rows.extend(load_jsonl(path))
     lines += expert_section(
-        load_jsonl(args.expert), expected_per_method=args.expert_expected_per_method
+        expert_rows, expected_per_method=args.expert_expected_per_method
     ) + [""]
     for path in args.eng:
         lines += eng_section(load_jsonl(path), title=f"ENG results: {os.path.basename(path)}") + [""]
