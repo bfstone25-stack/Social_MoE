@@ -87,6 +87,19 @@ def episodes(phase):
             for t in TASKS:
                 for s in SEEDS[:2]:
                     eps.append((phase, name, METHODS["social_moe"], flags, t, s, 0.0))
+    elif phase == "expert_tom_confirm":
+        # Pre-registered v7 mechanism arm: same adapters/capacity as v6 full,
+        # but require two visible failures from the same expert before reroute.
+        flags = {
+            "adapters": EXPERT_ADAPTERS,
+            "tom_reroute_policy": "confirmed_failure",
+        }
+        for t in TASKS:
+            for s in SEEDS[:2]:
+                eps.append((
+                    phase, "expert_tom_confirmed", METHODS["social_moe"],
+                    flags, t, s, 0.0,
+                ))
     return eps
 
 

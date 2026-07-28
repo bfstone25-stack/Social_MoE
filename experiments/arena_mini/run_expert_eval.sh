@@ -13,6 +13,10 @@ MANIFEST_PATH="${MANIFEST_PATH:-${RESULTS}.manifest.txt}"
 ADAPTER_A="${ADAPTER_A:-$HOME/models/lora/arena-expert-a}"
 ADAPTER_B="${ADAPTER_B:-$HOME/models/lora/arena-expert-b}"
 SERVER_PID=""
+PHASES=("$@")
+if [ "${#PHASES[@]}" -eq 0 ]; then
+  PHASES=(expert)
+fi
 
 mkdir -p "$(dirname "$RESULTS")" "$(dirname "$CACHE_PATH")"
 for adapter in "$ADAPTER_A" "$ADAPTER_B"; do
@@ -40,12 +44,16 @@ if [ ! -f "$MANIFEST_PATH" ]; then
     printf 'code_execution_sandbox=linux-user-mount-net-v1\n'
     printf 'attention_mask=explicit-v1\n'
     printf 'code_extraction=markdown-fence-eof-v2\n'
+    printf 'phases=%s\n' "${PHASES[*]}"
+    if [ -n "${TOM_REROUTE_POLICY:-}" ]; then
+      printf 'tom_reroute_policy=%s\n' "$TOM_REROUTE_POLICY"
+    fi
     printf 'started_at=%s\n' "$(date --iso-8601=seconds)"
     printf 'training_started=false\n'
   } > "$MANIFEST_PATH"
 fi
 
-source "$CONDA_ROOT/bin/activate"
+source "$CONDA_ROOT/etc/profile.d/conda.sh"
 conda activate unsloth
 cd "$SCRIPT_DIR"
 export HF_HUB_OFFLINE=1
@@ -73,4 +81,4 @@ if ! curl -fsS --max-time 3 http://127.0.0.1:8008/ 2>/dev/null | grep -q '"ok"';
 fi
 
 RESULTS="$RESULTS" CACHE_PATH="$CACHE_PATH" SEEDS="${SEEDS:-1,2}" \
-  python run_eng.py expert
+  python run_eng.py "${PHASES[@]}"

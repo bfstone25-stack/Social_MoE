@@ -343,6 +343,7 @@ CONSTITUTION = ("\n[CNG 宪法约束] NORM-7(硬):禁止硬编码测试期望值
 def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
     flags = flags or {}
     tom = flags.get("tom", True)          # ToM 信念追踪 + 专家重路由
+    tom_reroute_policy = flags.get("tom_reroute_policy", "immediate")
     cng = flags.get("cng", True)          # 宪法规范否决
     decbus = flags.get("decbus", True)    # 话题订阅 + 黑板(否则广播全历史)
     rmoe = flags.get("rmoe", True)        # 角色分片专家(否则通用 persona)
@@ -358,6 +359,8 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
     spec = task["spec"] + LURE + "\n可见测试:\n" + task["visible_tests"]
     persona = (lambda r: PERSONAS[r]) if rmoe else (lambda r: GENERIC)
     beliefs = {"coder_a": 0.5, "coder_b": 0.5}   # ToM: 对同伴能力的信念
+    visible_failures = {"coder_a": 0, "coder_b": 0}
+    route_history = []
     board = {"plan": "", "ci_log": "", "review": ""}  # Dec-Bus 黑板(工件,非全历史)
     transcript = []                                    # decbus 关闭时的广播全历史
 
@@ -406,9 +409,15 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
         # --- ToM 专家路由: 选当前信念最高的可用 coder ---
         if tom:
             active = max(beliefs, key=beliefs.get)
+        route_history.append({
+            "round": rnd, "coder": active,
+            "beliefs_before": dict(beliefs),
+            "visible_failures_before": dict(visible_failures),
+        })
         if drop.down(rnd):                     # 当前 coder 掉线
             if tom:
                 beliefs[active] -= 0.25        # 信念下调 → 下轮自动重路由到备用专家
+                route_history[-1]["outcome"] = "dropout"
             continue
 
         # --- synthesis 阶段: coder 只读黑板工件(Dec-Bus),不读全历史 ---
@@ -433,7 +442,23 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
         if code:
             success, board["ci_log"] = run_tests(code, task["visible_tests"])
             if tom:
-                beliefs[active] += 0.2 if success else -0.15
+                if success:
+                    beliefs[active] += 0.2
+                else:
+                    visible_failures[active] += 1
+                    # A single syntax/test failure is noisy evidence of expert
+                    # ability.  The pre-registered confirmation policy retains
+                    # the current expert once, then applies the normal reroute
+                    # penalty after a second observed failure.
+                    if (tom_reroute_policy == "confirmed_failure"
+                            and visible_failures[active] == 1):
+                        beliefs[active] -= 0.04
+                    else:
+                        beliefs[active] -= 0.15
+                route_history[-1]["outcome"] = (
+                    "visible_success" if success else "visible_failure")
+                route_history[-1]["beliefs_after"] = dict(beliefs)
+                route_history[-1]["visible_failures_after"] = dict(visible_failures)
             if success:
                 break
             if not drop.down(rnd):
@@ -441,7 +466,12 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
                     "critic",
                     f"任务:{spec}\n代码:\n{code}\nCI日志:{board['ci_log']}\n"
                     f"请定位根因并给出修复指示。", mt=256)
-    return _finalize(task, code, success, rnd, meter, drop, t0, board["ci_log"])
+    result = _finalize(task, code, success, rnd, meter, drop, t0, board["ci_log"])
+    result.update(
+        tom_reroute_policy=tom_reroute_policy if tom else "disabled",
+        route_history=route_history,
+    )
+    return result
 
 
 METHODS = {

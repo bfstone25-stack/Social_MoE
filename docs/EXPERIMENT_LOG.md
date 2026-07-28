@@ -112,3 +112,27 @@ neither a ToM improvement claim nor a statistically resolved R-MoE claim.
 `experiments/arena_mini/results/REPORT_V2.md` on the WSL evaluation checkout.
 This record describes a scaled Qwen-7B/adapter study, not a direct reproduction
 of the paper's N=16--512 five-seed tables.
+
+## 2026-07-29 — pre-registration for the next eval-only iteration
+
+**ToM routing hypothesis.** In v6, the only full/no-ToM success discordance was
+`eng10_base` seed 2, where the current ToM policy switched experts after one
+visible-CI failure and ultimately failed while no-ToM succeeded. Before seeing
+any new outcomes, the next arm is fixed to one generic change: retain the
+selected expert after its first visible-CI failure and reroute only after that
+same expert has accumulated two failures. Dropout remains an immediate
+availability signal and is not subject to this confirmation rule.
+
+The new arm keeps the v6 model, two adapters, 12 tasks, seeds 1/2, generation
+budget, sandbox, extraction and visible/hidden CI unchanged. Its primary
+comparison is paired generalization success against `expert_full`; no-ToM is a
+secondary reference. Communication/artifact flow and per-round route history
+are diagnostics. No task-specific exception may be added after results appear.
+
+**SOC truncation hypothesis.** All 19 v2.3 parser-empty records belong to
+Social-MoE (13 ToM, 6 deception), and their raw responses terminate mid-
+reasoning at the generation budget rather than presenting an unparsed final
+answer. The next SOC version must first reserve answer capacity by requiring a
+bounded belief table and answer-first marker. That formatting correction will
+be evaluated separately from any increase in actors, moves, or belief depth,
+so capability and truncation effects are not confounded.
