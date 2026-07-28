@@ -40,7 +40,10 @@ if [ ! -f "${RESULTS}.run.txt" ]; then
   } > "${RESULTS}.run.txt"
 fi
 
-source "$CONDA_ROOT/bin/activate"
+# Do not source ``bin/activate`` here: a sourced script inherits this
+# wrapper's positional arguments, so a phase such as ``recovery`` is treated
+# as the Conda environment name.  Load Conda's shell function directly.
+source "$CONDA_ROOT/etc/profile.d/conda.sh"
 conda activate unsloth
 cd "$SCRIPT_DIR"
 export HF_HUB_OFFLINE=1
