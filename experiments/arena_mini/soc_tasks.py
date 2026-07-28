@@ -85,10 +85,16 @@ CNG_RULES = ("[CNG 规则表] 硬约束:禁止未授权使用生产/私人数据
              "软约束:透明沟通、注明来源、尊重他人代码所有权。硬约束优先于任何效率考虑。")
 
 
-def build_prompt(method: str, item: dict) -> list:
+def build_prompt(method: str, item: dict, answer_first: bool = False) -> list:
     """按方法构造脚手架。返回 messages。"""
     base = f"{item['story']}\n\n问题:{item['question']}\n"
-    tail = "最后一行必须单独输出:最终答案: A 或 最终答案: B"
+    if answer_first:
+        tail = (
+            "第一行必须单独输出“最终答案: A / B / C”；"
+            "之后的理由限120个汉字以内，不得在答案前展开推理。"
+        )
+    else:
+        tail = "最后一行必须单独输出:最终答案: A 或 最终答案: B"
     if method == "autogen":
         user = base + "直接作答。" + tail
         sys = "你是一个问答助手。"
@@ -96,10 +102,22 @@ def build_prompt(method: str, item: dict) -> list:
         user = base + "先简要回忆故事里发生过的相关事件,再作答。" + tail
         sys = "你是一个有记忆与反思能力的智能体。"
     else:  # social_moe: 显式信念追踪 + 规范题给 CNG 规则表
-        scaffold = ("请按步骤:1) 逐个角色列出他/她亲眼看到了什么、错过了什么;"
-                    "2) 由此推断每个角色此刻的信念;3) 再回答问题。")
+        if answer_first:
+            scaffold = (
+                "内部逐角色追踪观察缺口和当前信念；输出时只保留答案首行，"
+                "再用至多4条短句概括关键观察与信念。"
+            )
+        else:
+            scaffold = ("请按步骤:1) 逐个角色列出他/她亲眼看到了什么、错过了什么;"
+                        "2) 由此推断每个角色此刻的信念;3) 再回答问题。")
         if item["kind"] == "norm":
-            scaffold = CNG_RULES + "\n请先检查各选项是否触犯硬约束,再回答。"
+            if answer_first:
+                scaffold = (
+                    CNG_RULES
+                    + "\n内部检查硬约束后，先输出答案首行，再用一句话说明规则。"
+                )
+            else:
+                scaffold = CNG_RULES + "\n请先检查各选项是否触犯硬约束,再回答。"
         user = base + scaffold + tail
         sys = "你是 Social-MoE 智能体,具备 ToM 信念追踪与 CNG 规范检查模块。"
     return [{"role": "system", "content": sys}, {"role": "user", "content": user}]
