@@ -136,3 +136,21 @@ answer. The next SOC version must first reserve answer capacity by requiring a
 bounded belief table and answer-first marker. That formatting correction will
 be evaluated separately from any increase in actors, moves, or belief depth,
 so capability and truncation effects are not confounded.
+
+## 2026-07-29 — confirmed-failure ToM arm completed
+
+The pre-registered `eng_tom_confirm_v7.jsonl` arm completed 24/24 episodes and
+passed `validate_v2.py`; every row records `tom_reroute_policy=confirmed_failure`
+and a non-empty per-round route history. It obtained 20/24 (83.3%)
+generalization success, versus 19/24 for v6 full and 20/24 for no-ToM. The
+paired delta versus v6 full is +4.2pp [0.0,+12.5]. Mean message tokens were
+512, compared with 541 for v6 full and 501 for no-ToM.
+
+The target discordance, `eng10_base` seed 2, now succeeds in two rounds and
+454 message tokens instead of v6 full's four-round syntax failure. The policy
+also exhibits the pre-registered behavior in route histories: it retains the
+same expert after the first visible failure and switches after the second.
+However, it does not exceed no-ToM overall; the result supports fixing an
+over-aggressive reroute regression, not the paper's positive ToM component
+claim. No additional routing change is justified until the paired suite
+contains more episodes that actually trigger failure-based rerouting.
