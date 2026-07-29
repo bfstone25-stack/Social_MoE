@@ -1,4 +1,4 @@
-"""SOC-Reason v2 运行器:先 pilot 自校准难度,再全量跑。
+"""Versioned SOC-Reason runner with resumable v2/v3 task suites.
 
 v1 教训:题太易,三方法全 100%,失去区分度。
 v2 流程:24 题 pilot 用 direct 基线测难度 → 若 acc>0.85 升到 6 步移动的更难档 →
@@ -13,17 +13,21 @@ import hashlib
 try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
     from .backbone import LLM
     from .soc_tasks_v2 import gen_items_v2, parse_answer_v2
+    from .soc_tasks_v3 import gen_items_v3
     from .soc_tasks import build_prompt
 except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
     from backbone import LLM
     from soc_tasks_v2 import gen_items_v2, parse_answer_v2
+    from soc_tasks_v3 import gen_items_v3
     from soc_tasks import build_prompt
 
 RESULTS = os.environ.get("RESULTS", "results/soc_v2_results.jsonl")
 CACHE_PATH = os.environ.get("CACHE_PATH", "cache/llm_cache.jsonl")
 MANIFEST_PATH = os.environ.get("MANIFEST_PATH", RESULTS + ".manifest.json")
 PARSER_VERSION = "v2.1"
-BENCHMARK_VERSION = "v2.3"
+TASK_SUITE = os.environ.get("SOC_TASK_SUITE", "v2")
+BENCHMARK_VERSION = os.environ.get(
+    "BENCHMARK_VERSION", "v3.0" if TASK_SUITE == "v3" else "v2.3")
 EVAL_PROTOCOL_VERSION = os.environ.get(
     "EVAL_PROTOCOL_VERSION", "v2.3-answer-last-unbounded")
 ANSWER_FIRST = os.environ.get("ANSWER_FIRST", "0") == "1"
@@ -44,22 +48,29 @@ def main():
     llm = LLM(cache_path=CACHE_PATH)
     os.makedirs("results", exist_ok=True)
 
-    # ---- pilot: 用 direct(autogen) 基线校准难度 ----
-    for n_moves in (4, 6):
-        pilot = gen_items_v2(seed=17, n_moves=n_moves)[:24]
-        ok = sum(run_item(llm, "autogen", it)[0] == it["answer"] for it in pilot)
-        acc = ok / len(pilot)
-        print(f"[pilot] n_moves={n_moves} direct_acc={acc:.2f}", flush=True)
-        if acc <= 0.85:
-            break
-    print(f"[pilot] 选定难度 n_moves={n_moves}", flush=True)
-
-    items = gen_items_v2(seed=17, n_moves=n_moves)
+    if TASK_SUITE == "v3":
+        generator_seed = 31
+        n_moves = None
+        items = gen_items_v3(seed=generator_seed)
+        print("[suite] fixed high-depth v3; no outcome-adaptive pilot", flush=True)
+    else:
+        generator_seed = 17
+        # ---- pilot: 用 direct(autogen) 基线校准难度 ----
+        for n_moves in (4, 6):
+            pilot = gen_items_v2(seed=generator_seed, n_moves=n_moves)[:24]
+            ok = sum(run_item(llm, "autogen", it)[0] == it["answer"] for it in pilot)
+            acc = ok / len(pilot)
+            print(f"[pilot] n_moves={n_moves} direct_acc={acc:.2f}", flush=True)
+            if acc <= 0.85:
+                break
+        print(f"[pilot] 选定难度 n_moves={n_moves}", flush=True)
+        items = gen_items_v2(seed=generator_seed, n_moves=n_moves)
     canonical_items = json.dumps(items, ensure_ascii=False, sort_keys=True)
     manifest = {
         "benchmark": f"SOC-Reason-Mini-{BENCHMARK_VERSION}",
         "benchmark_version": BENCHMARK_VERSION,
-        "generator_seed": 17,
+        "task_suite": TASK_SUITE,
+        "generator_seed": generator_seed,
         "n_moves": n_moves,
         "n_items": len(items),
         "items_sha256": hashlib.sha256(canonical_items.encode()).hexdigest(),
@@ -99,6 +110,10 @@ def main():
                        parser_version=PARSER_VERSION,
                        benchmark_version=BENCHMARK_VERSION,
                        eval_protocol_version=EVAL_PROTOCOL_VERSION,
+                       task_suite=TASK_SUITE,
+                       belief_depth=it.get("belief_depth"),
+                       query_type=it.get("query_type"),
+                       deception_mode=it.get("deception_mode"),
                        norm_rule=it.get("norm_rule"), raw_response=raw_response)
             with open(RESULTS, "a") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")

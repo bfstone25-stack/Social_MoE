@@ -154,3 +154,23 @@ However, it does not exceed no-ToM overall; the result supports fixing an
 over-aggressive reroute regression, not the paper's positive ToM component
 claim. No additional routing change is justified until the paired suite
 contains more episodes that actually trigger failure-based rerouting.
+
+## 2026-07-30 — SOC v2.4 answer-budget control completed
+
+The protocol-only rerun completed 276/276 records and passed the manifest
+validator. It used the exact v2.3 item hash
+`3031bc4595f0d5508214f1b5a58ec50fced4ce20e678bdb4fede74d423a9bfea`,
+the same 92 items, seed, four-move difficulty and 448-token generation budget.
+The only intervention was an answer-first marker plus a bounded explanation.
+
+Parser-empty outputs fell from 19 to zero. Under the common v2.4 protocol,
+Social-MoE scored 21/47 (44.7%) on ToM versus AutoGen 16/47 (34.0%) and
+Generative Agents 18/47 (38.3%). Paired deltas were +10.6pp
+[-2.1,+23.4] and +6.4pp [-4.3,+17.0], so the direction is favorable but not
+resolved. Social-MoE deception was 4/25 (16.0%), below AutoGen 7/25 (28.0%)
+and Generative Agents 6/25 (24.0%). All methods scored 20/20 on norms.
+
+This control shows that truncation accounted for some missing ToM answers but
+does not explain the deception deficit. The next benchmark is pre-registered
+to keep the response protocol fixed while increasing nested-belief depth,
+balancing intentional deception classes and replacing ceiling norm items.

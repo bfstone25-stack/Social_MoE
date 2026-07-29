@@ -159,7 +159,7 @@ def soc_section(rows):
     by = defaultdict(list)
     for r in valid:
         by[(r.get("method", "unknown"), r.get("kind", "unknown"))].append(r)
-    lines = ["## Hard SOC v2", "",
+    lines = ["## Hard SOC", "",
              f"Records: {len(rows)}; valid: {len(valid)}; parser-empty: "
              f"{sum(r.get('pred') is None for r in valid)}.", "",
              "| Method | Kind | n | Accuracy (Wilson 95% CI) |", "|---|---|---:|---|"]
@@ -188,6 +188,24 @@ def soc_section(rows):
                 )
     if comparisons:
         lines += ["", "Paired accuracy deltas (same manifest items):", ""] + comparisons
+    subtype_rows = [
+        r for r in valid if r.get("query_type") or r.get("deception_mode")
+    ]
+    if subtype_rows:
+        subtype_by = defaultdict(list)
+        for r in subtype_rows:
+            subtype = r.get("query_type") or r.get("deception_mode")
+            subtype_by[(r.get("method", "unknown"), subtype)].append(r)
+        lines += [
+            "", "Accuracy by pre-registered cognitive subtype:", "",
+            "| Method | Subtype | n | Accuracy (Wilson 95% CI) |",
+            "|---|---|---:|---|",
+        ]
+        for (method, subtype), rs in sorted(subtype_by.items()):
+            ci = wilson(sum(bool(r.get("correct")) for r in rs), len(rs))
+            lines.append(
+                f"| {method} | {subtype} | {len(rs)} | {fmt_ci(ci)} |"
+            )
     return lines
 
 
