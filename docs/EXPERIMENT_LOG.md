@@ -174,3 +174,22 @@ This control shows that truncation accounted for some missing ToM answers but
 does not explain the deception deficit. The next benchmark is pre-registered
 to keep the response protocol fixed while increasing nested-belief depth,
 balancing intentional deception classes and replacing ceiling norm items.
+
+## 2026-07-30 — pre-registration for structured-belief v3.1 arm
+
+The completed v3 run exposed a semantic rather than parsing failure. All three
+methods scored exactly 10/30 on deception: 10/10 on `honest_stale`, 0/10 on
+`honest_correct`, and 0/10 on `intentional_lie`. Raw responses repeatedly
+treated the listener's missing observation as evidence that the *speaker's*
+belief was stale. This collapses three distinct variables: speaker belief
+`B`, statement `S`, and true state `T`.
+
+Before any v3.1 outcomes are observed, the only method change is fixed:
+`social_moe_structured` must internally derive `B`, `S`, and `T`, then apply
+the general rule `S != B` => intentional lie, `S == B == T` => honest and
+correct, `S == B != T` => honest but stale. For nested ToM, it must resolve
+the query from the innermost belief outward and may not inject an outer
+observer's knowledge into an inner agent. The 102 v3 items, gold labels,
+answer-letter balance, generation budget, model and answer-first protocol
+remain unchanged. This is a single new arm; existing baseline rows are not
+regenerated or selected.
