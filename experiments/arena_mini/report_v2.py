@@ -221,6 +221,10 @@ def main():
     parser.add_argument("--eng", action="append", default=[],
                         help="bare-backbone ENG JSONL (repeatable: main, recovery, robust)")
     parser.add_argument("--soc", default="results/soc_v2_3.jsonl")
+    parser.add_argument(
+        "--soc-extra", action="append", default=[],
+        help="additional SOC JSONL arm to merge into the paired SOC table",
+    )
     parser.add_argument("--output", default="results/REPORT_V2.md")
     args = parser.parse_args()
     lines = ["# Social-Arena-Mini v2 replication report", "",
@@ -235,7 +239,10 @@ def main():
     ) + [""]
     for path in args.eng:
         lines += eng_section(load_jsonl(path), title=f"ENG results: {os.path.basename(path)}") + [""]
-    lines += soc_section(load_jsonl(args.soc)) + [""]
+    soc_rows = load_jsonl(args.soc)
+    for path in args.soc_extra:
+        soc_rows.extend(load_jsonl(path))
+    lines += soc_section(soc_rows) + [""]
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
     with open(args.output, "w") as f:
         f.write("\n".join(lines))

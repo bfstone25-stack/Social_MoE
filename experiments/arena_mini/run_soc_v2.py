@@ -31,7 +31,12 @@ BENCHMARK_VERSION = os.environ.get(
 EVAL_PROTOCOL_VERSION = os.environ.get(
     "EVAL_PROTOCOL_VERSION", "v2.3-answer-last-unbounded")
 ANSWER_FIRST = os.environ.get("ANSWER_FIRST", "0") == "1"
-METHODS = ["autogen", "generative_agents", "social_moe"]
+METHODS = [
+    method.strip() for method in
+    os.environ.get(
+        "SOC_METHODS", "autogen,generative_agents,social_moe").split(",")
+    if method.strip()
+]
 
 
 def run_item(llm, method, it):
@@ -80,6 +85,7 @@ def main():
             "answer-first-bounded-v1" if ANSWER_FIRST
             else "answer-last-unbounded-v1"
         ),
+        "methods": METHODS,
         "items": items,
     }
     with open(MANIFEST_PATH, "w") as f:

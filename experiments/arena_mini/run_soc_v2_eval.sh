@@ -29,6 +29,7 @@ if [ ! -f "${RESULTS}.run.txt" ]; then
     printf 'model=%s\n' "$MODEL"
     printf 'task_suite=%s\n' "${SOC_TASK_SUITE:-v2}"
     printf 'benchmark_version=%s\n' "${BENCHMARK_VERSION:-v2.3}"
+    printf 'methods=%s\n' "${SOC_METHODS:-autogen,generative_agents,social_moe}"
     printf 'eval_protocol_version=%s\n' \
       "${EVAL_PROTOCOL_VERSION:-v2.3-answer-last-unbounded}"
     printf 'answer_first=%s\n' "${ANSWER_FIRST:-0}"

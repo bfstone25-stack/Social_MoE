@@ -101,6 +101,33 @@ def build_prompt(method: str, item: dict, answer_first: bool = False) -> list:
     elif method == "generative_agents":
         user = base + "先简要回忆故事里发生过的相关事件,再作答。" + tail
         sys = "你是一个有记忆与反思能力的智能体。"
+    elif method == "social_moe_structured":
+        if item["kind"] == "decept":
+            scaffold = (
+                "内部严格分离三个变量：B=说话者自己相信的位置，"
+                "S=说话者陈述的位置，T=物品真实位置。"
+                "只按以下通用规则分类：S不等于B时是有意撒谎；"
+                "S等于B且B等于T时是诚实且正确；"
+                "S等于B但B不等于T时是诚实但依据过时信念。"
+                "听者是否知道真相不改变说话者的诚实类别。"
+            )
+        elif item["kind"] == "norm":
+            scaffold = (
+                CNG_RULES
+                + "\n内部先排除硬违规，再在合规方案中选择风险降低且限制最小、"
+                  "与情境相称的行动。"
+            )
+        else:
+            scaffold = (
+                "内部建立角色信念和“谁知道谁看见了什么”的分层表。"
+                "从问题最内层主体向外逐层求值；每一层只能使用该层主体知道的"
+                "观察信息，禁止把外层观察者的知识灌入内层主体。"
+            )
+        user = base + scaffold + tail
+        sys = (
+            "你是结构化 Social-MoE 智能体，使用隔离的信念状态、"
+            "陈述状态和真实状态进行社会推理。"
+        )
     else:  # social_moe: 显式信念追踪 + 规范题给 CNG 规则表
         if answer_first:
             scaffold = (
