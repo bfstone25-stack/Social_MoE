@@ -61,6 +61,19 @@ def test_soc_section_uses_same_item_intersection_for_paired_effects():
     assert "`social_moe` vs `autogen` / `tom`: n=1, Δ=+100.0pp" in report
 
 
+def test_soc_section_reports_pre_registered_cognitive_subtypes():
+    rows = [
+        {"method": "social_moe", "item": "x", "kind": "tom", "correct": True,
+         "query_type": "third_order"},
+        {"method": "autogen", "item": "x", "kind": "tom", "correct": False,
+         "query_type": "third_order"},
+    ]
+    report = "\n".join(soc_section(rows))
+
+    assert "Accuracy by pre-registered cognitive subtype" in report
+    assert "| social_moe | third_order | 1 | 100.0%" in report
+
+
 def test_expert_section_surfaces_partial_completion():
     report = "\n".join(expert_section([
         {"method": "expert_full", "task": "a", "seed": 1,

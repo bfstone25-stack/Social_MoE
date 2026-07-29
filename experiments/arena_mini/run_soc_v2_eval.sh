@@ -24,9 +24,11 @@ trap cleanup EXIT INT TERM
 
 if [ ! -f "${RESULTS}.run.txt" ]; then
   {
-    printf 'kind=hard-soc-v2-eval\n'
+    printf 'kind=hard-soc-%s-eval\n' "${SOC_TASK_SUITE:-v2}"
     printf 'git_commit=%s\n' "$(git -C "$SCRIPT_DIR/../.." rev-parse HEAD)"
     printf 'model=%s\n' "$MODEL"
+    printf 'task_suite=%s\n' "${SOC_TASK_SUITE:-v2}"
+    printf 'benchmark_version=%s\n' "${BENCHMARK_VERSION:-v2.3}"
     printf 'eval_protocol_version=%s\n' \
       "${EVAL_PROTOCOL_VERSION:-v2.3-answer-last-unbounded}"
     printf 'answer_first=%s\n' "${ANSWER_FIRST:-0}"
@@ -35,7 +37,7 @@ if [ ! -f "${RESULTS}.run.txt" ]; then
   } > "${RESULTS}.run.txt"
 fi
 
-source "$CONDA_ROOT/bin/activate"
+source "$CONDA_ROOT/etc/profile.d/conda.sh"
 conda activate unsloth
 cd "$SCRIPT_DIR"
 export HF_HUB_OFFLINE=1
