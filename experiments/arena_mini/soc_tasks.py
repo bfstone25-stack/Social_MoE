@@ -108,6 +108,22 @@ def build_prompt(method: str, item: dict, answer_first: bool = False) -> list:
     elif method == "generative_agents":
         user = base + "先简要回忆故事里发生过的相关事件,再作答。" + tail
         sys = "你是一个有记忆与反思能力的智能体。"
+    elif method == "social_moe_access_ledger":
+        if item["kind"] == "tom":
+            scaffold = (
+                "内部建立逐轮信息可达性账本：对每个角色标记其在场、离场、"
+                "重新加入，以及离场期间错过的具体信息。不得把角色缺席时的"
+                "内容归入其信念，除非故事明确说明后来有人告知。对于二阶问题，"
+                "还要判断外层角色是否知道内层角色的在场记录。完成账本后再选"
+                "与目标角色可获得信息一致的选项。"
+            )
+        else:
+            scaffold = "内部按角色信息可达性逐事件更新状态后再作答。"
+        user = base + scaffold + tail
+        sys = (
+            "你是 Social-MoE 信息可达性专家，使用隔离的逐角色观察账本，"
+            "禁止把全知叙述者信息泄漏给缺席角色。"
+        )
     elif method == "social_moe_structured":
         if item["kind"] == "decept":
             scaffold = (

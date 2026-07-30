@@ -20,6 +20,7 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
     from .soc_tasks_v7 import gen_items_v7
     from .soc_tasks_v8 import gen_items_v8
     from .soc_tasks_v9 import gen_items_v9
+    from .soc_tasks_fantom import load_fantom_items
     from .soc_tasks import (
         build_factored_state_prompt,
         build_belief_ledger_prompt,
@@ -47,6 +48,7 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
     from soc_tasks_v7 import gen_items_v7
     from soc_tasks_v8 import gen_items_v8
     from soc_tasks_v9 import gen_items_v9
+    from soc_tasks_fantom import load_fantom_items
     from soc_tasks import (
         build_factored_state_prompt,
         build_belief_ledger_prompt,
@@ -344,7 +346,16 @@ def main():
     llm = LLM(cache_path=CACHE_PATH)
     os.makedirs("results", exist_ok=True)
 
-    if TASK_SUITE == "v9":
+    if TASK_SUITE == "fantom":
+        generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 1601
+        n_moves = None
+        source_path = os.environ["FANTOM_DATA_PATH"]
+        accessibility = os.environ.get("FANTOM_ACCESSIBILITY") or None
+        items = load_fantom_items(
+            source_path, seed=generator_seed, accessibility=accessibility,
+        )
+        print("[suite] official FANToM v1 balanced belief-choice subset", flush=True)
+    elif TASK_SUITE == "v9":
         generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 1451
         n_moves = None
         items = gen_items_v9(seed=generator_seed)

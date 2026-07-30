@@ -872,3 +872,92 @@ information value. The next evidence stage must be a separately authored,
 non-template external suite or a claim-level delivery audit. CPU-side work
 must first freeze its provenance, annotation protocol, leakage checks, and
 success gates.
+
+## 2026-07-31 — external FANToM v1 belief-choice pre-registration
+
+The next ToM evaluation uses the official FANToM repository at commit
+`1cae6fa30f5ba04ca0fff5f5716b5ba7055e2e85` and its author-published v1
+archive. The downloaded archive SHA-256 is
+`1d08dfa0ea474c7f83b9bc7e3a7b466eab25194043489dd618b4c5223e1253a4`,
+matching the official loader. FANToM is an EMNLP 2023 benchmark whose
+conversations were generated and human-validated by its authors; it is used
+for evaluation only under the repository's MIT license.
+
+Before model output, seed 1601 deterministically freezes 30 first-order and 30
+second-order belief-choice questions from short contexts. Selection ranks
+source set-id/question-index hashes; correct and wrong source answers are
+shuffled independently. The canonical adapted-item SHA-256 is
+`747c35a8df03250cbf161366e0ae521e1087f594669b066cc885ea841475d100`.
+Raw FANToM data remains under ignored `tmp/`, is never training input, and is
+not committed. The adapter exposes no source answer except as shuffled option
+text and the evaluator-only answer letter.
+
+Three common-backbone arms are frozen: direct (`autogen`), recall scaffold
+(`generative_agents`), and current `social_moe`; answer-first parsing, model,
+temperature, item order, and contexts are identical. All 180 rows must
+complete and validate. A positive Social-MoE gate requires a net paired gain
+over both baselines overall and no loss on either ToM order. A negative or
+mixed result triggers paired order/error analysis. Even a positive result is
+not a paper-number reproduction until FANToM's no-asymmetry control task is
+run and remains stable.
+
+## 2026-07-31 — FANToM mixed result; access-ledger paired arm
+
+The external artifact completed 180/180 and validated. Direct scored 33/60,
+recall 36/60, and Social-MoE 36/60. Social-MoE gained five and lost two paired
+items versus direct, but gained two and lost two versus recall. It tied recall
+at both first order (16/30) and second order (20/30), so the pre-registered
+positive gate failed.
+
+All methods were near ceiling on accessible questions. The deficit was
+information-asymmetric: Social-MoE scored 7/21 on inaccessible first-order,
+2/6 on inaccessible cyclic second-order, and 1/5 on inaccessible acyclic
+second-order. Before any successor output, one paired prompt mechanism is
+frozen on the identical 60 items: explicitly construct a turn-level attendance
+and information-access ledger, prohibit attribution of statements made while
+a character is absent unless later communicated, and apply the same rule
+recursively for second-order beliefs. It reads no source answer or metadata.
+
+The new arm must complete and validate. A positive gate requires accuracy
+above 36/60, a net paired gain over both frozen baselines, no loss on accessible
+questions, and a net gain on inaccessible first- and second-order questions.
+Failure stops this prompt mechanism. Passing licenses frozen replication and
+the official no-information-asymmetry control task; it does not by itself
+establish the paper's 89.6% ToM claim.
+
+## 2026-07-31 — access-ledger positive gate; FANToM control pre-registration
+
+The paired access-ledger artifact completed 60/60 and validated at 39/60,
+above direct 33/60 and both recall and prior Social-MoE at 36/60. Against
+recall it corrected four items and regressed one. First-order improved from
+16/30 to 17/30 and second-order from 20/30 to 22/30. All accessible strata
+were unchanged, while inaccessible first-order, cyclic second-order, and
+acyclic second-order each gained one correct item. Every positive gate passed.
+
+Before control output, the official FANToM source is deterministically filtered
+to accessible belief questions only, with 30 first-order and 30 second-order
+items at seed 1601. The canonical adapted-item SHA-256 is
+`58499717a65993fa3bd6147c792d2e97a5ae08a421ed63e98658fbe02c6c5446`.
+The frozen recall and access-ledger arms use identical contexts, options,
+model, temperature, and protocol.
+
+Both 60-row arms must complete and validate. Control stability requires the
+ledger to have no net paired loss versus recall overall and no order-specific
+loss larger than one item. Passing licenses frozen replication on a new
+FANToM subset seed; failure means the ledger trades general comprehension for
+information-asymmetry performance and blocks a positive mechanism claim.
+
+## 2026-07-31 — FANToM accessible control failed
+
+The accessible-only control completed 120/120 and validated. Recall scored
+55/60 (29/30 first-order, 26/30 second-order); the access-ledger arm scored
+53/60 (27/30, 26/30). Four paired items disagreed: one favored the ledger and
+three favored recall. The overall two-item loss and first-order two-item loss
+both violate the pre-registered stability gate.
+
+The external evidence therefore supports a trade-off only: the ledger improved
+the frozen information-asymmetric subset from 36/60 to 39/60 but harmed the
+separately frozen accessible control from 55/60 to 53/60. No unconditional ToM
+improvement or paper-level 89.6% claim is made. Prompt tuning on either
+inspected subset stops here. The next claim-level work moves to a separately
+sourced, non-ceiling CNG/norm evaluation rather than reusing FANToM answers.
