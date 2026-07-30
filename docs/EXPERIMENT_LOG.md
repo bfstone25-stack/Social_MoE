@@ -230,3 +230,24 @@ treated as paper-level evidence. If the intentional-lie deficit persists, the
 next intervention may target B/S/T extraction errors; if performance broadly
 collapses, the modular gain is classified as template-instantiation fragile
 before any further mechanism tuning.
+
+## 2026-07-30 — pre-registration for factored-state v3.4 arm
+
+The held-out seed-73 v3.3 arm completed 102/102 and passed validation.
+Deception fell from 25/30 on seed 31 to 22/30: honest-correct remained 10/10,
+honest-stale fell from 10/10 to 8/10, and intentional-lie remained deficient
+at 4/10 versus 5/10. All eight held-out deception errors had valid JSON,
+successful option mapping, and the wrong semantic state: the joint extractor
+substituted either the asserted location or world state for speaker belief.
+
+Before any v3.4 outcome is observed, the only mechanism change is fixed:
+`social_moe_modular_factored` independently elicits `B`, `S`, and `T` in
+three bounded calls, each forbidden from inferring the other two variables.
+The unchanged deterministic gate then classifies and maps the state. The
+extractor and gate may not read `answer`, `deception_mode`, gold rationale, or
+option labels. The v3.3 seed-73 items, item hash, model, temperature, shuffled
+answers, and answer-first protocol remain fixed. Deception accuracy and its
+three subtype accuracies are primary; parse rate and extracted-state
+confusions are diagnostics. ToM and norm are guardrails, not a basis for
+selecting or revising the arm. This is an eval-only mechanism test, not a
+paper-level reproduction.
