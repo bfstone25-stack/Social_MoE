@@ -11,14 +11,23 @@ REMOTE_EVENT_FILE="${SOCIAL_MOE_REMOTE_EVENT_FILE:-/root/projects/apps-suite/ops
 REMOTE_QUEUE_FILE="${SOCIAL_MOE_REMOTE_QUEUE_FILE:-/root/projects/apps-suite/ops/queue.txt}"
 CODEX_BIN="${SOCIAL_MOE_CODEX_BIN:-/Applications/ChatGPT.app/Contents/Resources/codex}"
 COOLDOWN_SECONDS="${SOCIAL_MOE_SENTINEL_COOLDOWN_SECONDS:-900}"
-MAX_WAKES_PER_DAY="${SOCIAL_MOE_SENTINEL_MAX_WAKES_PER_DAY:-6}"
+MAX_WAKES_PER_DAY="${SOCIAL_MOE_SENTINEL_MAX_WAKES_PER_DAY:-8}"
 
 mkdir -p "$STATE_DIR"
 lock_dir="$STATE_DIR/lock"
-mkdir "$lock_dir" 2>/dev/null || exit 0
-trap 'rmdir "$lock_dir" 2>/dev/null || true' EXIT
+if ! mkdir "$lock_dir" 2>/dev/null; then
+  lock_pid="$(cat "$lock_dir/pid" 2>/dev/null || true)"
+  if [ -n "$lock_pid" ] && kill -0 "$lock_pid" 2>/dev/null; then
+    exit 0
+  fi
+  rmdir "$lock_dir" 2>/dev/null || exit 0
+  mkdir "$lock_dir" 2>/dev/null || exit 0
+fi
+printf '%s\n' "$$" > "$lock_dir/pid"
+trap 'rm -f "$lock_dir/pid"; rmdir "$lock_dir" 2>/dev/null || true' EXIT
 
-remote_snapshot="$(
+snapshot_file="$STATE_DIR/remote-snapshot.$$"
+(
   printf '%s\n' \
     "event_file='$REMOTE_EVENT_FILE'" \
     "queue_file='$REMOTE_QUEUE_FILE'" \
@@ -27,7 +36,25 @@ remote_snapshot="$(
     'wc -l < "$queue_file" 2>/dev/null || printf "0\n"' \
     | ssh -o BatchMode=yes -o ConnectTimeout=10 "$REMOTE" \
         wsl.exe -u root -- bash -s 2>/dev/null
-)" || exit 0
+) > "$snapshot_file" &
+ssh_pid=$!
+(
+  sleep 20
+  kill "$ssh_pid" 2>/dev/null || true
+) &
+watchdog_pid=$!
+set +e
+wait "$ssh_pid"
+ssh_status=$?
+set -e
+kill "$watchdog_pid" 2>/dev/null || true
+wait "$watchdog_pid" 2>/dev/null || true
+if [ "$ssh_status" -ne 0 ]; then
+  rm -f "$snapshot_file"
+  exit 0
+fi
+remote_snapshot="$(cat "$snapshot_file")"
+rm -f "$snapshot_file"
 
 event_line="$(printf '%s\n' "$remote_snapshot" | awk -F '\t' '$1!="__QUEUE_LINES__" {print; exit}')"
 queue_lines="$(printf '%s\n' "$remote_snapshot" | awk -F '\t' '$1=="__QUEUE_LINES__" {print $2}')"
