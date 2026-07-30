@@ -120,9 +120,8 @@ transitions do not invoke an LLM.
 
 The macOS LaunchAgent
 `infra/launchd/com.social-moe.codex-result-sentinel.plist` is the reasoning
-layer. Its shell poll is also token-free. It invokes Codex only for a previously
-unseen terminal event when the queue is empty after success or a failed job
-needs diagnosis. The watcher uses a single-instance lock, a 15-minute cooldown,
-event hashing, and a default limit of six reasoning wakes per day. Each wake is
-restricted to one validation/analysis cycle and at most one newly
-pre-registered eval-only arm. Automatic training is forbidden.
+layer. Every five minutes it runs one bounded Codex health audit; this consumes
+tokens by design. A PID-aware single-instance lock prevents overlapping audits,
+and the WSL snapshot has a 20-second hard timeout. Each wake is restricted to
+one validation/analysis cycle and at most one newly pre-registered eval-only
+arm. Automatic training and preemption of unrelated GPU owners are forbidden.
