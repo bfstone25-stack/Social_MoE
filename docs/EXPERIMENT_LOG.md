@@ -310,3 +310,29 @@ reported. Parse rate and extracted-state confusions are diagnostics. ToM and
 norm are guardrails and cannot justify further tuning. This control separates
 the normalization intervention from seed-instantiation difficulty; it is not
 another mechanism change or paper-level evidence.
+
+## 2026-07-30 — v3.6 confirmation completed and B-view v3.7 pre-registration
+
+All three frozen v3.6 files completed 102/102 and passed the manifest
+validator. Deception was 25/30 on seed 137 and 26/30 on seeds 181 and 223,
+or 77/90 pooled. The subtype totals were 30/30 honest-correct, 26/30
+honest-stale, and 21/30 intentional-lie. Norms were 72/72; ToM was 86/144.
+There were no empty parses or gate-mapping failures. Relative to seed 109's
+26/30, the per-seed deception deltas were -3.3pp, 0pp, and 0pp; the pooled
+rate was -1.1pp.
+
+All nine intentional-lie failures had the same state-extraction confusion:
+the independently prompted belief call copied the later assertion (`B=S`)
+despite the story saying the speaker witnessed the move. The four
+honest-stale failures instead substituted the stale belief for true state.
+
+Before running v3.7, its only intervention is fixed: the B extractor receives
+the story only through the last pre-assertion event, while the S and T
+extractors retain the complete story. The normalizer, deterministic gate,
+model, sampling seeds, generation limits, and seed-137/181/223 items remain
+unchanged; S/T requests are therefore exact controls. The belief view is
+derived without reading the question, answer, deception subtype, rationale,
+or option labels. The primary endpoint is the paired deception delta across
+all 90 items, with subtype discordances and extracted-state confusions
+reported. ToM and norms are guardrails. This evaluates statement leakage in
+the B extractor, not a paper-level claim.
