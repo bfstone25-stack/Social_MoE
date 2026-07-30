@@ -251,3 +251,20 @@ three subtype accuracies are primary; parse rate and extracted-state
 confusions are diagnostics. ToM and norm are guardrails, not a basis for
 selecting or revising the arm. This is an eval-only mechanism test, not a
 paper-level reproduction.
+
+## 2026-07-30 — pre-registration for normalized-state v3.5 arm
+
+v3.4 completed 102/102 and passed validation but did not improve seed-73
+deception: 21/30 versus v3.3's 22/30. Three honest-stale errors were caused by
+representational mismatch rather than a different extracted location: `S`
+contained a sentence such as “物品现在在抽屉” while `B` contained only “抽屉”,
+so raw string inequality incorrectly selected intentional-lie.
+
+Before observing another seed, v3.5 adds one gold-blind canonicalization step:
+an extracted value containing exactly one location from the benchmark's public
+location vocabulary is reduced to that location token; zero or multiple
+matches are left unchanged. The independent B/S/T prompts and deterministic
+gate are otherwise unchanged. Evaluation moves to generator seed 109, which
+has not been inspected, while retaining 102 items and exact subtype and answer
+balance. This tests a general representation invariant rather than repairing
+seed-73 predictions in place.

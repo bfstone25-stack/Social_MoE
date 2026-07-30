@@ -2,6 +2,7 @@ from experiments.arena_mini import run_soc_v2
 from experiments.arena_mini.soc_tasks import (
     build_factored_state_prompt,
     build_prompt,
+    canonicalize_location,
     classify_deception_state,
     deception_option_letter,
     parse_factored_state,
@@ -146,3 +147,6 @@ def test_factored_state_prompts_and_parser_isolate_each_variable():
     assert "只追踪实际移动" in truth
     assert parse_factored_state('{"B":" 抽屉 "}', "B") == "抽屉"
     assert parse_factored_state('{"S":""}', "S") is None
+    assert canonicalize_location("物品现在在抽屉。") == "抽屉"
+    assert canonicalize_location("抽屉") == "抽屉"
+    assert canonicalize_location("未知地点") == "未知地点"
