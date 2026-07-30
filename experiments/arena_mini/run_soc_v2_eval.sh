@@ -28,6 +28,7 @@ if [ ! -f "${RESULTS}.run.txt" ]; then
     printf 'git_commit=%s\n' "$(git -C "$SCRIPT_DIR/../.." rev-parse HEAD)"
     printf 'model=%s\n' "$MODEL"
     printf 'task_suite=%s\n' "${SOC_TASK_SUITE:-v2}"
+    printf 'generator_seed=%s\n' "${SOC_GENERATOR_SEED:-default}"
     printf 'benchmark_version=%s\n' "${BENCHMARK_VERSION:-v2.3}"
     printf 'methods=%s\n' "${SOC_METHODS:-autogen,generative_agents,social_moe}"
     printf 'eval_protocol_version=%s\n' \

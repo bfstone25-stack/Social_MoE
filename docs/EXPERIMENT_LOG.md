@@ -211,3 +211,22 @@ gate may not read `answer`, `deception_mode`, or gold rationale. ToM and norm
 prompts remain the v3.1 structured prompts. Every row records call count,
 parsed state and gate status. The benchmark item hash, model and seeds remain
 unchanged.
+
+## 2026-07-30 — pre-registration for held-out-instantiation v3.3 arm
+
+v3.2 completed 102/102, passed manifest validation, and raised deception from
+10/30 to 25/30. Honest-correct and honest-stale reached 10/10 each; the
+remaining five errors were all intentional-lie cases. Before inspecting any
+new-seed outputs, v3.3 is fixed as a robustness check rather than another
+mechanism change: use generator seed 73 instead of 31 with the unchanged
+`social_moe_modular` method, model, decoding protocol, item counts, cognitive
+subtype balance, and exact A/B/C answer balance. The seed changes names,
+objects, places, and option instantiations while preserving registered task
+semantics. No baseline or gold field is available to the decision gate.
+
+The primary robustness endpoint is deception accuracy, reported with all
+three subtype accuracies; ToM and norm remain guardrails. A result is not
+treated as paper-level evidence. If the intentional-lie deficit persists, the
+next intervention may target B/S/T extraction errors; if performance broadly
+collapses, the modular gain is classified as template-instantiation fragile
+before any further mechanism tuning.
