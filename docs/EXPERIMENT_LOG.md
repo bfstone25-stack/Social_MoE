@@ -441,3 +441,38 @@ subtype regression; otherwise the visibility router is not advanced as a
 general mechanism and the exact discordances become CPU-side error-analysis
 work. This control is not a new prompt, an adaptive repair of the eight
 honest-stale errors, or paper-level evidence.
+
+## 2026-07-31 — paired visibility result and physical-state v3.10 pre-registration
+
+All six v3.9 visibility/control files completed 102/102, passed manifest
+validation, and had identical item hashes within each seed. The explicit
+visibility router scored 82/90 deception versus 70/90 for the paired B-blind
+control, a net gain of 12 items. Intentional-lie was 30/30 for both methods;
+honest-correct improved from 25/30 to 30/30 and honest-stale from 15/30 to
+22/30. The pre-registered positive gate therefore passes. This advances the
+visibility constraint as a mechanism on this benchmark, not as paper-level
+reproduction.
+
+All eight remaining visibility errors were honest-stale cases with successful
+parsing and option mapping. In every case the visibility-derived belief and
+independently extracted statement were the stale initial location, while the
+LLM truth extractor copied that assertion instead of the story's physical
+movement destination. This uniform, observable state-extraction failure fixes
+the next and only intervention before inspecting new items.
+
+The v3.10 method keeps the v3.9 visibility-derived B path, independent S
+extractor, normalizer, and deterministic B/S/T gate. Only T changes: a
+gold-blind physical-state updater reads the story before the later assertion,
+starts at the public initial location, and applies each explicit `挪到`
+movement in chronological order. It cannot read the question, answer,
+deception subtype, rationale, option labels, or assertion content; unknown
+story forms fail closed. The control is the frozen v3.9 visibility router.
+
+The paired study uses previously uninspected generator seeds 521, 563, and
+607, retaining all 306 records per method and exact subtype/answer balance.
+The primary endpoint is paired pooled deception accuracy, with subtype and
+per-seed discordances. A positive branch requires a net deception gain with no
+intentional-lie or honest-correct regression; ToM and norms remain guardrails.
+If the gate fails, deterministic T is not advanced and the exact discordances
+become CPU-side error analysis. This is one frozen eval-only mechanism study,
+not an in-place repair of the inspected v3.9 items.

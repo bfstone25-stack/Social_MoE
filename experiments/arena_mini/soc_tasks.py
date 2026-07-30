@@ -279,6 +279,21 @@ def belief_from_visibility_story(story: str):
     return None
 
 
+def world_state_from_story(story: str):
+    """Return the final physical location from pre-assertion story events."""
+    import re
+
+    evidence = belief_evidence_view(story)
+    place_pattern = "|".join(
+        re.escape(place) for place in sorted(PLACES, key=len, reverse=True)
+    )
+    initial_match = re.search(rf"最初[^。]*?在({place_pattern})", evidence)
+    if not initial_match:
+        return None
+    destinations = re.findall(rf"挪到({place_pattern})", evidence)
+    return destinations[-1] if destinations else initial_match.group(1)
+
+
 def build_factored_state_prompt(
     item: dict, field: str, *, blind_belief_to_statement: bool = False
 ) -> list:

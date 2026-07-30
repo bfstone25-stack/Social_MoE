@@ -27,6 +27,7 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
         parse_factored_state,
         parse_belief_ledger,
         parse_bst_state,
+        world_state_from_story,
     )
 except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
     from backbone import LLM
@@ -45,6 +46,7 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
         parse_factored_state,
         parse_belief_ledger,
         parse_bst_state,
+        world_state_from_story,
     )
 
 RESULTS = os.environ.get("RESULTS", "results/soc_v2_results.jsonl")
@@ -70,7 +72,11 @@ def run_item(llm, method, it):
     sampling_method = (
         "social_moe_modular_factored_normalized"
         if method == "social_moe_modular_factored_normalized_b_blind"
-        else method
+        else (
+            "social_moe_visibility_router"
+            if method == "social_moe_visibility_world_state"
+            else method
+        )
     )
     stable_seed = zlib.crc32(
         f"{BENCHMARK_VERSION}:{sampling_method}:{it['id']}".encode()
@@ -81,15 +87,25 @@ def run_item(llm, method, it):
         "social_moe_modular_factored_normalized_b_blind",
         "social_moe_modular_ledger",
         "social_moe_visibility_router",
+        "social_moe_visibility_world_state",
     ) and it["kind"] == "decept":
         responses = {}
         state = {}
         llm_calls = 0
         for field in ("B", "S", "T"):
-            if field == "B" and method == "social_moe_visibility_router":
+            if field == "B" and method in (
+                "social_moe_visibility_router",
+                "social_moe_visibility_world_state",
+            ):
                 value = belief_from_visibility_story(it["story"])
                 responses[field] = json.dumps(
                     {"B": value, "source": "explicit-visibility-v1"},
+                    ensure_ascii=False,
+                )
+            elif field == "T" and method == "social_moe_visibility_world_state":
+                value = world_state_from_story(it["story"])
+                responses[field] = json.dumps(
+                    {"T": value, "source": "physical-movement-v1"},
                     ensure_ascii=False,
                 )
             elif field == "B" and method == "social_moe_modular_ledger":
@@ -120,6 +136,7 @@ def run_item(llm, method, it):
                     "social_moe_modular_factored_normalized_b_blind",
                     "social_moe_modular_ledger",
                     "social_moe_visibility_router",
+                    "social_moe_visibility_world_state",
                 )
             ):
                 value = canonicalize_location(value)
@@ -139,7 +156,10 @@ def run_item(llm, method, it):
                 if method == "social_moe_modular_ledger"
                 else (
                     "explicit-visibility-constraint-v1"
-                    if method == "social_moe_visibility_router" else None
+                    if method in (
+                        "social_moe_visibility_router",
+                        "social_moe_visibility_world_state",
+                    ) else None
                 )
             ),
             "belief_evidence": (
@@ -151,7 +171,10 @@ def run_item(llm, method, it):
                     if method == "social_moe_modular_ledger"
                     else (
                         "explicit-pre-assertion-visibility-v1"
-                        if method == "social_moe_visibility_router"
+                        if method in (
+                            "social_moe_visibility_router",
+                            "social_moe_visibility_world_state",
+                        )
                         else "full-story-v1"
                     )
                 )
@@ -163,10 +186,15 @@ def run_item(llm, method, it):
                     "social_moe_modular_factored_normalized_b_blind",
                     "social_moe_modular_ledger",
                     "social_moe_visibility_router",
+                    "social_moe_visibility_world_state",
                 )
                 else None
             ),
             "parse_ok": parse_ok,
+            "truth_updater": (
+                "physical-movement-state-v1"
+                if method == "social_moe_visibility_world_state" else None
+            ),
             "state": state,
             "semantic_class": semantic_class,
             "mapped_option": pred,
