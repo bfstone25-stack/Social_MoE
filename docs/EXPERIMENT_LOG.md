@@ -411,3 +411,33 @@ and exact subtype/answer balance. Primary endpoints are pooled deception and
 subtype accuracies; ToM and norm are guardrails. The route cannot read answer,
 deception subtype, rationale, question, or option labels. This is a frozen
 feature-router test, not post-outcome item selection.
+
+## 2026-07-31 — v3.9 completed and paired visibility control pre-registration
+
+All three visibility-router files completed 102/102 and passed the manifest
+validator. Pooled deception was 82/90: 30/30 honest-correct, 22/30
+honest-stale, and 30/30 intentional-lie. Per-seed deception was 27/30, 27/30,
+and 28/30 for seeds 401, 443, and 487. Norms remained 72/72 and ToM was
+83/144. All eight deception errors were honest-stale cases classified as
+honest-correct after the routed belief state matched the extracted statement
+and true states.
+
+The apparent increase from the seed-269/307/349 B-blind control's 76/90 is
+unpaired and therefore cannot identify a visibility-router effect. Before
+running a control on the v3.9 items, the next and only arm is fixed: evaluate
+the existing frozen
+`social_moe_modular_factored_normalized_b_blind` method on generator seeds
+401, 443, and 487. The generated items, per-seed item hashes, model,
+temperature, independent S/T prompts, normalizer, deterministic gate,
+answer-first protocol, subtype counts, and exact answer balance remain
+unchanged; only B reverts from the explicit visibility state machine to the
+pre-assertion factored extractor.
+
+The primary endpoint is the paired pooled deception-accuracy difference
+against v3.9 on identical item IDs, with per-seed and subtype discordances.
+ToM and norms are guardrails, and no seed may be dropped. A positive branch
+requires a net paired deception gain with no intentional-lie or honest-correct
+subtype regression; otherwise the visibility router is not advanced as a
+general mechanism and the exact discordances become CPU-side error-analysis
+work. This control is not a new prompt, an adaptive repair of the eight
+honest-stale errors, or paper-level evidence.
