@@ -412,6 +412,30 @@ subtype accuracies; ToM and norm are guardrails. The route cannot read answer,
 deception subtype, rationale, question, or option labels. This is a frozen
 feature-router test, not post-outcome item selection.
 
+## 2026-07-31 — pre-registration for v4 external-validity transfer
+
+The paired v3.10 study completed 612/612 valid records on seeds 521, 563, and
+607. The physical-state arm scored 90/90 deception versus 85/90 for its frozen
+control, with five corrections and zero regressions. This establishes a
+positive paired result on the v3 generator but does not establish transfer
+beyond its fixed surface templates.
+
+Before any v4 output is observed, the next experiment freezes the complete
+v3.10 method and changes only the task generator. The v4 suite contains 90
+balanced deception items with novel wording for initial state, transfer,
+presence, absence of evidence, and later assertion. Intentional-lie cases use
+two physical transitions and a camera observation channel. Exact A/B/C and
+three-subtype balance are retained. The old v3 markers (`最初都看到`, `挪到`,
+`之后`) are deliberately absent.
+
+The first transfer arm uses generator seed 701 and the unchanged
+`social_moe_visibility_world_state` implementation. The primary endpoint is
+valid parse/decision rate followed by deception and subtype accuracy. No v4
+surface form may be added to the parser before this frozen transfer result is
+recorded. Failure licenses a general event-schema intervention, not a list of
+per-template answer rules. This is external-validity diagnosis, not a claim
+that v3.10 already generalizes.
+
 ## 2026-07-31 — v3.9 completed and paired visibility control pre-registration
 
 All three visibility-router files completed 102/102 and passed the manifest
