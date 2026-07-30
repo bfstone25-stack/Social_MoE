@@ -1,6 +1,7 @@
 from collections import Counter
 
 from experiments.arena_mini.soc_tasks import build_prompt
+from experiments.arena_mini.soc_tasks import state_from_event_schema
 from experiments.arena_mini.soc_tasks_v4 import gen_items_v4
 
 
@@ -41,3 +42,16 @@ def test_v4_contains_two_move_camera_cases_and_hides_gold():
     )[-1]["content"]
     assert item["gold_rationale"] not in prompt
     assert "deception_mode" not in prompt
+
+
+def test_gold_blind_event_schema_covers_v4_without_metadata():
+    for item in gen_items_v4(seed=701):
+        state = state_from_event_schema(item["story"])
+        assert state is not None
+        assert state["B"] in item["story"]
+        assert state["T"] in item["story"]
+
+
+def test_event_schema_fails_closed_on_ambiguous_visibility():
+    story = "盒子起初位于抽屉。甲将盒子由抽屉转移至柜子。稍后甲说盒子在柜子。"
+    assert state_from_event_schema(story) is None

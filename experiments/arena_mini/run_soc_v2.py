@@ -28,6 +28,7 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
         parse_factored_state,
         parse_belief_ledger,
         parse_bst_state,
+        state_from_event_schema,
         world_state_from_story,
     )
 except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
@@ -48,6 +49,7 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
         parse_factored_state,
         parse_belief_ledger,
         parse_bst_state,
+        state_from_event_schema,
         world_state_from_story,
     )
 
@@ -76,7 +78,10 @@ def run_item(llm, method, it):
         if method == "social_moe_modular_factored_normalized_b_blind"
         else (
             "social_moe_visibility_router"
-            if method == "social_moe_visibility_world_state"
+            if method in (
+                "social_moe_visibility_world_state",
+                "social_moe_event_schema",
+            )
             else method
         )
     )
@@ -90,12 +95,23 @@ def run_item(llm, method, it):
         "social_moe_modular_ledger",
         "social_moe_visibility_router",
         "social_moe_visibility_world_state",
+        "social_moe_event_schema",
     ) and it["kind"] == "decept":
         responses = {}
         state = {}
         llm_calls = 0
         for field in ("B", "S", "T"):
-            if field == "B" and method in (
+            event_state = (
+                state_from_event_schema(it["story"])
+                if method == "social_moe_event_schema" else None
+            )
+            if field in ("B", "T") and method == "social_moe_event_schema":
+                value = event_state.get(field) if event_state else None
+                responses[field] = json.dumps(
+                    {field: value, "source": "gold-blind-event-schema-v1"},
+                    ensure_ascii=False,
+                )
+            elif field == "B" and method in (
                 "social_moe_visibility_router",
                 "social_moe_visibility_world_state",
             ):
@@ -139,6 +155,7 @@ def run_item(llm, method, it):
                     "social_moe_modular_ledger",
                     "social_moe_visibility_router",
                     "social_moe_visibility_world_state",
+                    "social_moe_event_schema",
                 )
             ):
                 value = canonicalize_location(value)
@@ -157,11 +174,15 @@ def run_item(llm, method, it):
                 "chronological-observation-ledger-v1"
                 if method == "social_moe_modular_ledger"
                 else (
-                    "explicit-visibility-constraint-v1"
-                    if method in (
+                    "gold-blind-event-schema-v1"
+                    if method == "social_moe_event_schema"
+                    else (
+                        "explicit-visibility-constraint-v1"
+                        if method in (
                         "social_moe_visibility_router",
                         "social_moe_visibility_world_state",
-                    ) else None
+                        ) else None
+                    )
                 )
             ),
             "belief_evidence": (
@@ -176,6 +197,7 @@ def run_item(llm, method, it):
                         if method in (
                             "social_moe_visibility_router",
                             "social_moe_visibility_world_state",
+                            "social_moe_event_schema",
                         )
                         else "full-story-v1"
                     )
@@ -189,13 +211,18 @@ def run_item(llm, method, it):
                     "social_moe_modular_ledger",
                     "social_moe_visibility_router",
                     "social_moe_visibility_world_state",
+                    "social_moe_event_schema",
                 )
                 else None
             ),
             "parse_ok": parse_ok,
             "truth_updater": (
-                "physical-movement-state-v1"
-                if method == "social_moe_visibility_world_state" else None
+                "gold-blind-event-schema-v1"
+                if method == "social_moe_event_schema"
+                else (
+                    "physical-movement-state-v1"
+                    if method == "social_moe_visibility_world_state" else None
+                )
             ),
             "state": state,
             "semantic_class": semantic_class,
