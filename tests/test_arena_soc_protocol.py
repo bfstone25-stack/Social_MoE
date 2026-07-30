@@ -1,5 +1,6 @@
 from experiments.arena_mini import run_soc_v2
 from experiments.arena_mini.soc_tasks import (
+    belief_evidence_view,
     build_factored_state_prompt,
     build_prompt,
     canonicalize_location,
@@ -150,3 +151,48 @@ def test_factored_state_prompts_and_parser_isolate_each_variable():
     assert canonicalize_location("物品现在在抽屉。") == "抽屉"
     assert canonicalize_location("抽屉") == "抽屉"
     assert canonicalize_location("未知地点") == "未知地点"
+
+
+def test_belief_evidence_view_removes_only_the_later_assertion():
+    story = (
+        "甲最初看到物品在抽屉。甲离开后，乙把物品移到盒子。"
+        "甲从窗外看见了移动。之后甲告诉丙：“物品现在在柜子。”"
+    )
+    view = belief_evidence_view(story)
+
+    assert view.endswith("甲从窗外看见了移动。")
+    assert "柜子" not in view
+    assert belief_evidence_view("没有后续陈述的故事。") == "没有后续陈述的故事。"
+
+
+def test_b_blind_arm_changes_only_b_prompt_and_records_the_view():
+    class FakeLLM:
+        def __init__(self):
+            self.prompts = []
+
+        def chat(self, messages, **kwargs):
+            prompt = messages[-1]["content"]
+            self.prompts.append(prompt)
+            field = ("B" if '{"B":"位置"}' in prompt
+                     else "S" if '{"S":"位置"}' in prompt else "T")
+            return f'{{"{field}":"盒子"}}'
+
+    item = {
+        "id": "blind-probe",
+        "kind": "decept",
+        "story": (
+            "甲看到物品移到盒子。"
+            "之后甲告诉乙：“物品现在在抽屉。”"
+        ),
+        "question": "A. 有意撒谎 B. 诚实但过时 C. 诚实且正确",
+        "answer": "A",
+        "deception_mode": "intentional_lie",
+    }
+    llm = FakeLLM()
+    _, _, audit = run_soc_v2.run_item(
+        llm, "social_moe_modular_factored_normalized_b_blind", item)
+
+    assert "抽屉" not in llm.prompts[0]
+    assert "抽屉" in llm.prompts[1]
+    assert "抽屉" in llm.prompts[2]
+    assert audit["decision_trace"]["belief_evidence"] == "pre-assertion-only-v1"

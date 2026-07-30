@@ -180,7 +180,18 @@ def build_bst_prompt(item: dict) -> list:
     ]
 
 
-def build_factored_state_prompt(item: dict, field: str) -> list:
+def belief_evidence_view(story: str) -> str:
+    """Remove the speaker's later assertion from the belief-only evidence view."""
+    marker = "之后"
+    prefix, separator, suffix = story.rpartition(marker)
+    if separator and "告诉" in suffix and "：“" in suffix:
+        return prefix.rstrip()
+    return story
+
+
+def build_factored_state_prompt(
+    item: dict, field: str, *, blind_belief_to_statement: bool = False
+) -> list:
     """Elicit one deception-state variable without exposing labels or gold."""
     specifications = {
         "B": (
@@ -198,6 +209,11 @@ def build_factored_state_prompt(item: dict, field: str) -> list:
     }
     if field not in specifications:
         raise ValueError(f"unknown factored state field: {field}")
+    story = (
+        belief_evidence_view(item["story"])
+        if field == "B" and blind_belief_to_statement
+        else item["story"]
+    )
     return [
         {
             "role": "system",
@@ -206,7 +222,7 @@ def build_factored_state_prompt(item: dict, field: str) -> list:
         {
             "role": "user",
             "content": (
-                f"{item['story']}\n\n{specifications[field]}"
+                f"{story}\n\n{specifications[field]}"
                 f'只输出一个 JSON 对象，格式严格为{{"{field}":"位置"}}，'
                 "不要分类、解释或输出选项。"
             ),

@@ -59,22 +59,39 @@ METHODS = [
 
 
 def run_item(llm, method, it):
-    stable_seed = zlib.crc32(f"{BENCHMARK_VERSION}:{method}:{it['id']}".encode()) % (2**31)
+    sampling_method = (
+        "social_moe_modular_factored_normalized"
+        if method == "social_moe_modular_factored_normalized_b_blind"
+        else method
+    )
+    stable_seed = zlib.crc32(
+        f"{BENCHMARK_VERSION}:{sampling_method}:{it['id']}".encode()
+    ) % (2**31)
     if method in (
         "social_moe_modular_factored",
         "social_moe_modular_factored_normalized",
+        "social_moe_modular_factored_normalized_b_blind",
     ) and it["kind"] == "decept":
         responses = {}
         state = {}
         for field in ("B", "S", "T"):
             responses[field] = llm.chat(
-                build_factored_state_prompt(it, field), max_tokens=128,
+                build_factored_state_prompt(
+                    it, field,
+                    blind_belief_to_statement=(
+                        method
+                        == "social_moe_modular_factored_normalized_b_blind"
+                    ),
+                ), max_tokens=128,
                 temperature=0.3, seed=stable_seed,
             )
             value = parse_factored_state(responses[field], field)
             if (
                 value is not None
-                and method == "social_moe_modular_factored_normalized"
+                and method in (
+                    "social_moe_modular_factored_normalized",
+                    "social_moe_modular_factored_normalized_b_blind",
+                )
             ):
                 value = canonicalize_location(value)
             if value is not None:
@@ -88,9 +105,18 @@ def run_item(llm, method, it):
         trace = {
             "gate": "bst-deterministic-v1",
             "extractor": "independent-fields-v1",
+            "belief_evidence": (
+                "pre-assertion-only-v1"
+                if method
+                == "social_moe_modular_factored_normalized_b_blind"
+                else "full-story-v1"
+            ),
             "normalizer": (
                 "known-location-token-v1"
-                if method == "social_moe_modular_factored_normalized"
+                if method in (
+                    "social_moe_modular_factored_normalized",
+                    "social_moe_modular_factored_normalized_b_blind",
+                )
                 else None
             ),
             "parse_ok": parse_ok,
