@@ -555,3 +555,35 @@ not another parser edit. The failure branch covers any incomplete parsing,
 validation failure, or no accuracy gain; it stops this mechanism and performs
 schema/error analysis without changing these inspected items or enqueueing a
 template-specific retry.
+
+## 2026-07-31 — v4.1 positive gate and frozen v4.2 replication pre-registration
+
+The seed-701 event-schema artifact completed 90/90 and passed the manifest
+validator. Every row produced a valid A/B/C decision, so the pre-registered
+parse-coverage requirement passed. Accuracy improved from the frozen v4.0
+control's 0/90 to 79/90: honest-correct was 30/30, honest-stale was 21/30, and
+intentional-lie was 28/30. The positive gate therefore passes and licenses
+only a frozen new-seed replication. The 11 errors all had complete B/S/T
+states: nine honest-stale and two intentional-lie items had an incorrect
+independently extracted S value. B and T came from the deterministic event
+schema and were not the error source.
+
+Before observing any new-seed output, v4.2 is fixed as an exact replication of
+the v4.1 method on generator seeds 743, 787, and 829. The generator, event
+schema, independent S prompt, normalizer, deterministic gate, model,
+temperature, answer-first protocol, 30/30/30 subtype balance, and 30/30/30
+answer balance are unchanged. The canonical JSON item SHA-256 values are
+`089b54d3fd894dece95c5887490ff8f2c11984767ef25f5bced3e3414583a771`,
+`9f6c1ee91b267380eb307d25631a8f7a101d499346ef4d8c097e4a57ea7cf522`,
+and `8603ba29d1ebd5fd7bd15d3f44a6b3ce7677a64000d30ec2c9de60ecb01bec9d`,
+respectively. No seed may be dropped.
+
+Each file must complete 90/90 and pass `validate_v2.py` with its own manifest.
+Replication success requires 270 valid decisions, pooled accuracy of at least
+216/270, no seed below 70/90, honest-correct at 90/90, and at least 63/90 for
+each of honest-stale and intentional-lie. Passing advances the event-schema
+B/T mechanism across these v4 instantiations and triggers a paired ablation or
+new transition-family stress suite, not a claim of paper-level reproduction.
+Failure triggers seed/subtype/state-field error analysis and stops this frozen
+mechanism; the inspected replication answers may not be used to edit its
+prompts or parser.
