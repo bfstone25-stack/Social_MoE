@@ -277,6 +277,31 @@ are pooled deception and all three subtype accuracies; ToM and norm remain
 guardrails. All seeds are retained regardless of outcome. This is one frozen
 multi-seed mechanism test, not an adaptive per-item repair.
 
+## 2026-07-30 — v3.8 completed and paired B-view control pre-registration
+
+All three observation-ledger files completed 102/102 and passed the manifest
+validator. Pooled deception was 73/90: 30/30 honest-correct, 13/30
+honest-stale, and 30/30 intentional-lie. Per-seed deception was 23/30, 27/30,
+and 23/30 for seeds 269, 307, and 349. Norms remained 72/72 and ToM was
+95/144. The ledger preserved v3.7's perfect intentional-lie result on these
+new instantiations, but all 17 errors were honest-stale.
+
+The unpaired difference from v3.7's 79/90 cannot identify a ledger effect
+because v3.7 used seeds 137, 181, and 223. Before running a control on the
+v3.8 items, the next and only arm is fixed: evaluate the existing frozen
+`social_moe_modular_factored_normalized_b_blind` method on generator seeds
+269, 307, and 349. The generated items, per-seed item hashes, model,
+temperature, independent S/T prompts, normalizer, deterministic gate,
+answer-first protocol, subtype counts, and exact answer balance remain
+unchanged; only the B extractor reverts from the chronological ledger to the
+pre-assertion factored view.
+
+The primary endpoint is the paired pooled deception-accuracy difference
+against v3.8 on identical item IDs, with per-seed and subtype discordances.
+ToM and norms are guardrails, and no seed may be dropped. This control
+isolates the ledger intervention; it is not a new mechanism, an adaptive
+repair of honest-stale errors, or paper-level evidence.
+
 ## 2026-07-30 — pre-registration for frozen multi-seed v3.6 confirmation
 
 The seed-109 paired control isolated the normalized-state effect: the frozen
