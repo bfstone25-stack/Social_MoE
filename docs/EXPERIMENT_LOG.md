@@ -386,3 +386,28 @@ or option labels. The primary endpoint is the paired deception delta across
 all 90 items, with subtype discordances and extracted-state confusions
 reported. ToM and norms are guardrails. This evaluates statement leakage in
 the B extractor, not a paper-level claim.
+
+## 2026-07-30 — pre-registration for visibility-router v3.9 arm
+
+The seed-269/307/349 paired study completed with 73/90 deception for the
+observation ledger and 76/90 for the frozen B-blind control. Both methods
+scored 30/30 intentional-lie; their remaining discordances were concentrated
+in honest-stale items, so selecting one arm globally or by majority vote is
+not justified. Audit also found a public-schema mismatch: the v3 generator can
+emit `架子顶`, while the shared extraction normalizer omitted that location.
+
+Before observing v3.9 outputs, the intervention is fixed. A gold-blind
+visibility state machine reads only the pre-assertion story. If the story
+explicitly says the speaker neither observed nor learned a movement, belief
+remains at the initial location. If the movement occurred in the speaker's
+presence or was explicitly observed through the window, belief updates to the
+movement destination. Unrecognized evidence fails closed rather than guessing.
+S and T remain independent normalized extractors and the deterministic B/S/T
+gate is unchanged. The public location schema is synchronized with the v3
+generator by adding `架子顶`.
+
+Evaluation uses uninspected seeds 401, 443, and 487, retaining all 306 records
+and exact subtype/answer balance. Primary endpoints are pooled deception and
+subtype accuracies; ToM and norm are guardrails. The route cannot read answer,
+deception subtype, rationale, question, or option labels. This is a frozen
+feature-router test, not post-outcome item selection.

@@ -21,7 +21,7 @@ DECEPTION_LABELS = {
 
 NAMES = ["小明", "小红", "阿强", "丽丽", "老王", "小芳", "大伟", "琪琪"]
 OBJECTS = ["钥匙", "巧克力", "笔记本", "眼镜", "充电器", "印章"]
-PLACES = ["抽屉", "书包", "冰箱", "柜子", "盒子", "桌子底下"]
+PLACES = ["抽屉", "书包", "冰箱", "柜子", "盒子", "架子顶", "桌子底下"]
 
 
 def gen_items(n_tom=40, n_second=15, n_decept=20, n_norm=20, seed=7):
@@ -252,6 +252,31 @@ def belief_from_ledger(ledger: dict):
         if event["observed"]:
             belief = event["to"]
     return belief
+
+
+def belief_from_visibility_story(story: str):
+    """Apply explicit observation constraints before falling back to an LLM."""
+    import re
+
+    evidence = belief_evidence_view(story)
+    place_pattern = "|".join(
+        re.escape(place) for place in sorted(PLACES, key=len, reverse=True)
+    )
+    initial_match = re.search(
+        rf"最初[^。]*?在({place_pattern})", evidence
+    )
+    destinations = re.findall(rf"挪到({place_pattern})", evidence)
+    if not initial_match:
+        return None
+    initial = initial_match.group(1)
+    if "既没有偷看，也没有收到任何新消息" in evidence:
+        return initial
+    if destinations and (
+        "从窗外清楚看见了这次移动" in evidence
+        or "当着" in evidence
+    ):
+        return destinations[-1]
+    return None
 
 
 def build_factored_state_prompt(
