@@ -67,7 +67,9 @@ gpu_is_busy() {
   if [ -z "$GPU_UTIL" ] || [ -z "$GPU_MEM" ]; then
     return 0
   fi
-  [ "$GPU_UTIL" -gt "$BUSY_UTILIZATION" ] || [ "$GPU_MEM" -gt "$BUSY_MEMORY_MB" ]
+  [ "$GPU_UTIL" -gt "$BUSY_UTILIZATION" ] \
+    || [ "$GPU_MEM" -gt "$BUSY_MEMORY_MB" ] \
+    || gpu_has_compute_process
 }
 
 gpu_has_compute_process() {
