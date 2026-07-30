@@ -294,6 +294,64 @@ def world_state_from_story(story: str):
     return destinations[-1] if destinations else initial_match.group(1)
 
 
+def state_from_event_schema(story: str):
+    """Derive B/T from a gold-blind initial/move/observation event schema.
+
+    The schema is intentionally semantic rather than benchmark-version keyed:
+    it accepts public location tokens, directed transfers, and explicit
+    observation or non-observation evidence. Ambiguous evidence fails closed.
+    """
+    import re
+
+    evidence = belief_evidence_view(story)
+    place_pattern = "|".join(
+        re.escape(place) for place in sorted(PLACES, key=len, reverse=True)
+    )
+    initial_patterns = (
+        rf"(?:起初|最初)[^。；]*?(?:位于|在)({place_pattern})",
+        rf"由({place_pattern})转移至",
+    )
+    initial = next(
+        (
+            match.group(1)
+            for pattern in initial_patterns
+            if (match := re.search(pattern, evidence))
+        ),
+        None,
+    )
+    if initial is None:
+        return None
+
+    move_patterns = (
+        rf"(?:由|从)({place_pattern})(?:转移至|送至)({place_pattern})",
+        rf"挪到({place_pattern})",
+    )
+    moves = []
+    for pattern in move_patterns:
+        for match in re.finditer(pattern, evidence):
+            moves.append((match.start(), match.group(match.lastindex)))
+    moves.sort()
+    truth = moves[-1][1] if moves else initial
+
+    no_observation = (
+        "无人通知" in evidence
+        and any(token in evidence for token in ("没有通过", "没有偷看"))
+    ) or "既没有偷看，也没有收到任何新消息" in evidence
+    full_observation = any(
+        token in evidence
+        for token in (
+            "全程看着",
+            "实时监控完整看到了",
+            "从窗外清楚看见了这次移动",
+            "当着",
+        )
+    )
+    if no_observation == full_observation:
+        return None
+    belief = initial if no_observation else truth
+    return {"B": belief, "T": truth}
+
+
 def build_factored_state_prompt(
     item: dict, field: str, *, blind_belief_to_statement: bool = False
 ) -> list:

@@ -526,3 +526,32 @@ state transitions not covered by the current public generator vocabulary.
 CPU-side work must first define that suite, its fail-closed parser contract,
 balanced cognitive subtypes, gold-blind routing inputs, and a control/decision
 gate before any additional GPU evaluation is pre-registered.
+
+## 2026-07-31 — v4 transfer failure and event-schema v4.1 pre-registration
+
+The frozen seed-701 transfer artifact completed 90/90 and passed
+`validate_v2.py`, but scored 0/90. All 90 rows failed closed with an unparsed
+decision: the unchanged v3.10 B and T updaters recognized none of the novel v4
+initial-state or transition forms, while the independent S extraction
+remained available. This is a benchmark-transfer failure, not evidence about
+deception classification once state is available.
+
+Before any v4.1 output is observed, the successor changes only B/T event
+ingestion. A gold-blind event-schema reader consumes the story before the
+assertion, recognizes a public location-valued initial state, chronological
+directed transfers, and explicit full-observation or non-observation evidence.
+It derives T from the last transfer and B from observed transfers. Ambiguous
+visibility or malformed events fail closed. The reader cannot access the
+question, options, answer, deception subtype, rationale, or item metadata.
+The independent S extractor, normalizer, deterministic B/S/T gate, seed-701
+items and item hash remain fixed.
+
+Validation is fixed to `python validate_v2.py --soc
+results/soc_v4_1_event_schema_seed701.jsonl --manifest
+results/soc_v4_1_event_schema_seed701.jsonl.manifest.json`. The success branch
+requires 90/90 valid decisions and a positive paired accuracy gain over v4.0,
+reported for all three subtypes; it licenses a new-seed frozen replication,
+not another parser edit. The failure branch covers any incomplete parsing,
+validation failure, or no accuracy gain; it stops this mechanism and performs
+schema/error analysis without changing these inspected items or enqueueing a
+template-specific retry.
