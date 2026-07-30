@@ -268,3 +268,29 @@ gate are otherwise unchanged. Evaluation moves to generator seed 109, which
 has not been inspected, while retaining 102 items and exact subtype and answer
 balance. This tests a general representation invariant rather than repairing
 seed-73 predictions in place.
+
+## 2026-07-30 — normalized-state v3.5 completed and paired control pre-registration
+
+The seed-109 v3.5 arm resumed after a transient local LLM-server failure,
+completed 102/102, and passed the manifest validator. It scored 26/30 on
+deception: 10/10 honest-correct, 8/10 honest-stale, and 8/10 intentional-lie.
+Norms remained 24/24 and ToM was 24/48. All four deception errors had valid
+three-call extraction records and successful deterministic option mapping;
+the extracted semantic state itself was wrong. No error was attributable to
+the location normalizer.
+
+The improvement over v3.4 (21/30) and v3.3 (22/30) cannot identify a
+normalization effect because those arms used generator seed 73 while v3.5 used
+seed 109. Before running a control on seed 109, the next and only arm is fixed:
+evaluate the existing unnormalized `social_moe_modular_factored` method on the
+exact v3.5 seed-109 suite. The generated item hash, 102-item count, model,
+temperature, independent B/S/T prompts, deterministic gate, answer-first
+protocol, and exact subtype/answer balance remain unchanged; only the
+gold-blind location canonicalizer is absent.
+
+The primary endpoint is the paired deception-accuracy difference versus v3.5
+on identical item IDs, with discordances and the three deception subtypes
+reported. Parse rate and extracted-state confusions are diagnostics. ToM and
+norm are guardrails and cannot justify further tuning. This control separates
+the normalization intervention from seed-instantiation difficulty; it is not
+another mechanism change or paper-level evidence.
