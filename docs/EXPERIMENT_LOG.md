@@ -476,3 +476,29 @@ intentional-lie or honest-correct regression; ToM and norms remain guardrails.
 If the gate fails, deterministic T is not advanced and the exact discordances
 become CPU-side error analysis. This is one frozen eval-only mechanism study,
 not an in-place repair of the inspected v3.9 items.
+
+## 2026-07-31 — physical-state v3.10 completed; positive gate passed
+
+All six seed-521/563/607 files completed 102/102 and passed the manifest
+validator. The frozen visibility control scored 85/90 pooled deception, while
+the physical-state arm scored 90/90. The paired discordance was five
+physical-state-only corrections and zero control-only corrections. All five
+corrections were honest-stale items: that subtype improved from 25/30 to
+30/30, while intentional-lie and honest-correct remained 30/30 in both arms.
+Per-seed deception changed from 29/30, 29/30, and 27/30 to 30/30 for every
+seed. ToM was identical at 88/144 and norms were identical at 72/72.
+
+The pre-registered positive branch therefore passes: the gold-blind physical
+movement updater is advanced as the T component of the visibility-routed
+B/S/T mechanism on this benchmark. This remains mechanism-level benchmark
+evidence, not paper-level reproduction or evidence of external validity.
+
+No successor GPU arm is queued from this wake. The registered deception
+endpoint is now at ceiling across all three held-out instantiations, so another
+same-suite seed-only evaluation has low information value and would
+manufacture utilization. The exact blocker for a scientifically justified
+successor is a frozen external-validity suite with story forms and physical
+state transitions not covered by the current public generator vocabulary.
+CPU-side work must first define that suite, its fail-closed parser contract,
+balanced cognitive subtypes, gold-blind routing inputs, and a control/decision
+gate before any additional GPU evaluation is pre-registered.
