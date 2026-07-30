@@ -252,6 +252,22 @@ confusions are diagnostics. ToM and norm are guardrails, not a basis for
 selecting or revising the arm. This is an eval-only mechanism test, not a
 paper-level reproduction.
 
+## 2026-07-30 — pre-registration for frozen multi-seed v3.6 confirmation
+
+The seed-109 paired control isolated the normalized-state effect: the frozen
+normalized method scored 26/30 deception versus 20/30 for the unnormalized
+control, with six normalization-only corrections, no regressions, and the
+same item hash. The remaining four errors were semantic state-extraction
+errors. No prompt or gate change is justified from those inspected outcomes.
+
+Before generating any further items, v3.6 freezes the complete v3.5 normalized
+method and evaluates generator seeds 137, 181, and 223. Each seed retains 102
+items, the registered cognitive-subtype counts, and exact A/B/C balance.
+Primary outputs are per-seed and pooled deception accuracy with subtype
+breakdowns; ToM and norm are guardrails. This confirmation estimates
+instantiation stability and uncertainty. It is not a mechanism-selection
+loop, and no seed may be dropped or replaced based on its result.
+
 ## 2026-07-30 — pre-registration for normalized-state v3.5 arm
 
 v3.4 completed 102/102 and passed validation but did not improve seed-73
