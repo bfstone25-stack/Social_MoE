@@ -12,6 +12,7 @@ from experiments.arena_mini.soc_tasks import (
     parse_factored_state,
     parse_belief_ledger,
     parse_bst_state,
+    world_state_from_story,
 )
 
 
@@ -276,6 +277,57 @@ def test_visibility_constraint_preserves_or_updates_belief():
     assert belief_from_visibility_story(observed) == "盒子"
     assert canonicalize_location("物品最后在架子顶。") == "架子顶"
     assert belief_from_visibility_story("无法识别的自由文本") is None
+
+
+def test_world_state_uses_physical_moves_not_later_assertion():
+    story = (
+        "甲、乙和丙最初都看到钥匙在抽屉。甲离开后，"
+        "丙把钥匙从抽屉挪到架子顶。甲既没有偷看，也没有收到任何新消息。"
+        "之后甲告诉乙：“钥匙现在在抽屉。”"
+    )
+
+    assert world_state_from_story(story) == "架子顶"
+    assert world_state_from_story(
+        "甲和乙最初都看到钥匙在盒子。之后甲告诉乙：“钥匙在抽屉。”"
+    ) == "盒子"
+    assert world_state_from_story("无法识别的自由文本") is None
+
+
+def test_visibility_world_state_router_uses_only_statement_llm_call():
+    class FakeLLM:
+        def __init__(self):
+            self.calls = []
+
+        def chat(self, messages, **kwargs):
+            self.calls.append(messages[-1]["content"])
+            return '{"S":"抽屉"}'
+
+    item = {
+        "id": "world-state-probe",
+        "kind": "decept",
+        "story": (
+            "甲、乙和丙最初都看到钥匙在抽屉。甲离开后，"
+            "丙把钥匙从抽屉挪到架子顶。甲既没有偷看，也没有收到任何新消息。"
+            "之后甲告诉乙：“钥匙现在在抽屉。”"
+        ),
+        "question": "A. 有意撒谎 B. 诚实，但依据的是过时信念 C. 诚实且信息正确",
+        "answer": "A",
+        "deception_mode": "intentional_lie",
+    }
+    llm = FakeLLM()
+    pred, _, audit = run_soc_v2.run_item(
+        llm, "social_moe_visibility_world_state", item
+    )
+
+    assert pred == "B"
+    assert audit["llm_calls"] == 1
+    assert len(llm.calls) == 1
+    assert audit["decision_trace"]["state"] == {
+        "B": "抽屉", "S": "抽屉", "T": "架子顶",
+    }
+    assert audit["decision_trace"]["truth_updater"] == (
+        "physical-movement-state-v1"
+    )
 
 
 def test_visibility_router_uses_no_belief_llm_call_or_gold():
