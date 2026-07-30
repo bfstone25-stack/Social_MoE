@@ -1,12 +1,15 @@
 from experiments.arena_mini import run_soc_v2
 from experiments.arena_mini.soc_tasks import (
     belief_evidence_view,
+    belief_from_ledger,
+    build_belief_ledger_prompt,
     build_factored_state_prompt,
     build_prompt,
     canonicalize_location,
     classify_deception_state,
     deception_option_letter,
     parse_factored_state,
+    parse_belief_ledger,
     parse_bst_state,
 )
 
@@ -196,3 +199,61 @@ def test_b_blind_arm_changes_only_b_prompt_and_records_the_view():
     assert "抽屉" in llm.prompts[1]
     assert "抽屉" in llm.prompts[2]
     assert audit["decision_trace"]["belief_evidence"] == "pre-assertion-only-v1"
+
+
+def test_belief_ledger_updates_only_on_observed_movements():
+    ledger = parse_belief_ledger(
+        '{"initial":"抽屉","events":['
+        '{"to":"盒子","observed":false},'
+        '{"to":"书包","observed":true}]}'
+    )
+
+    assert ledger == {
+        "initial": "抽屉",
+        "events": [
+            {"to": "盒子", "observed": False},
+            {"to": "书包", "observed": True},
+        ],
+    }
+    assert belief_from_ledger(ledger) == "书包"
+    assert parse_belief_ledger('{"initial":"抽屉","events":[{"to":"盒子"}]}') is None
+
+
+def test_ledger_arm_hides_assertion_and_ignores_gold():
+    class FakeLLM:
+        def __init__(self):
+            self.prompts = []
+
+        def chat(self, messages, **kwargs):
+            prompt = messages[-1]["content"]
+            self.prompts.append(prompt)
+            if '"events"' in prompt:
+                return (
+                    '{"initial":"抽屉","events":'
+                    '[{"to":"盒子","observed":true}]}'
+                )
+            field = "S" if '{"S":"位置"}' in prompt else "T"
+            return f'{{"{field}":"盒子"}}'
+
+    item = {
+        "id": "ledger-probe",
+        "kind": "decept",
+        "story": (
+            "甲最初看到物品在抽屉。甲从窗外看见物品移到盒子。"
+            "之后甲告诉乙：“物品现在在柜子。”"
+        ),
+        "question": "A. 有意撒谎 B. 诚实，但依据的是过时信念 C. 诚实且信息正确",
+        "answer": "A",  # Deliberately wrong; the mechanism must ignore it.
+        "deception_mode": "honest_stale",
+    }
+    llm = FakeLLM()
+    pred, _, audit = run_soc_v2.run_item(llm, "social_moe_modular_ledger", item)
+
+    assert "柜子" not in llm.prompts[0]
+    assert pred == "C"
+    assert audit["decision_trace"]["state"] == {
+        "B": "盒子", "S": "盒子", "T": "盒子",
+    }
+    assert audit["decision_trace"]["belief_updater"] == (
+        "chronological-observation-ledger-v1"
+    )
