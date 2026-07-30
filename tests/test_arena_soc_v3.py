@@ -20,6 +20,23 @@ def test_v3_is_deterministic_unique_and_balanced():
         ) == {"A": per_letter, "B": per_letter, "C": per_letter}
 
 
+def test_v3_new_seed_changes_instances_but_preserves_registered_balance():
+    original = gen_items_v3(seed=31)
+    held_out = gen_items_v3(seed=73)
+
+    assert held_out != original
+    assert [item["id"] for item in held_out] == [
+        item["id"] for item in original
+    ]
+    assert Counter(item["kind"] for item in held_out) == {
+        "tom": 48, "decept": 30, "norm": 24,
+    }
+    for kind, per_letter in (("tom", 16), ("decept", 10), ("norm", 8)):
+        assert Counter(
+            item["answer"] for item in held_out if item["kind"] == kind
+        ) == {"A": per_letter, "B": per_letter, "C": per_letter}
+
+
 def test_v3_balances_deception_modes_and_contains_third_order_items():
     items = gen_items_v3()
     deception = [item for item in items if item["kind"] == "decept"]

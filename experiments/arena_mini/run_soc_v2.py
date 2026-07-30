@@ -43,6 +43,7 @@ BENCHMARK_VERSION = os.environ.get(
 EVAL_PROTOCOL_VERSION = os.environ.get(
     "EVAL_PROTOCOL_VERSION", "v2.3-answer-last-unbounded")
 ANSWER_FIRST = os.environ.get("ANSWER_FIRST", "0") == "1"
+GENERATOR_SEED = os.environ.get("SOC_GENERATOR_SEED")
 METHODS = [
     method.strip() for method in
     os.environ.get(
@@ -91,12 +92,12 @@ def main():
     os.makedirs("results", exist_ok=True)
 
     if TASK_SUITE == "v3":
-        generator_seed = 31
+        generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 31
         n_moves = None
         items = gen_items_v3(seed=generator_seed)
         print("[suite] fixed high-depth v3; no outcome-adaptive pilot", flush=True)
     else:
-        generator_seed = 17
+        generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 17
         # ---- pilot: 用 direct(autogen) 基线校准难度 ----
         for n_moves in (4, 6):
             pilot = gen_items_v2(seed=generator_seed, n_moves=n_moves)[:24]
