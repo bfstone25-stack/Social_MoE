@@ -587,3 +587,288 @@ new transition-family stress suite, not a claim of paper-level reproduction.
 Failure triggers seed/subtype/state-field error analysis and stops this frozen
 mechanism; the inspected replication answers may not be used to edit its
 prompts or parser.
+
+## 2026-07-31 — v4.2 replication passed; paired T-ablation pre-registration
+
+All three frozen v4.2 artifacts completed 90/90 and passed the manifest
+validator. Accuracy was 78/90 on seed 743, 83/90 on seed 787, and 74/90 on
+seed 829, for 235/270 pooled. Honest-correct was 90/90, honest-stale was
+69/90, and intentional-lie was 76/90. The pre-registered replication gate
+therefore passes every pooled, per-seed, and subtype threshold. This advances
+the event-schema B/T mechanism across these v4 instantiations only.
+
+All 35 errors had valid decisions, intact deterministic B/T states, and valid
+option mapping. In 21 honest-stale and 14 intentional-lie errors, the
+independent S extractor substituted the physical destination for the quoted
+statement. No prompt or parser is changed from these inspected answers.
+
+Before observing the paired ablation output, the next and only arm is fixed.
+On the identical seed-743/787/829 items, item hashes, model, temperature,
+answer-first protocol, and S sampling seeds, retain event-schema B but revert
+T to the frozen independent factored extractor. S remains the identical
+independent extractor. This `social_moe_event_schema_b_only` arm changes no
+generator or prompt and isolates the contribution of deterministic physical
+state tracking. The existing v4.2 files are the paired full-mechanism arm.
+
+Every ablation file must complete 90/90 and pass `validate_v2.py` with its own
+manifest. The positive T-contribution gate requires the full mechanism to
+have a net pooled paired accuracy gain, with no honest-correct regression and
+no seed favoring the ablation. Passing advances deterministic T as a distinct
+component and licenses a novel mixed-observation/transition stress suite.
+Failure means deterministic T is not separately identified by this study;
+the exact discordances become CPU-side analysis and no prompt is tuned on
+these answers.
+
+## 2026-07-31 — v4.3 T ablation failed; isolated-S v4.4 pre-registration
+
+All three paired ablation artifacts completed 90/90 and passed validation.
+The full event-schema arm scored 235/270 and the B-only arm scored 234/270.
+There were seven paired discordances: four favored full B/T and three favored
+B-only. Seed 743 favored the ablation 81–78, while seeds 787 and 829 favored
+full B/T 83–81 and 74–72. The pre-registered requirement that no seed favor
+the ablation therefore failed. Deterministic T is not separately identified.
+
+The persistent errors remain substitutions of physical destinations for the
+quoted S value. Before observing v4.4, the sole change is evidence isolation
+for the independent S expert: it receives only the final quoted assertion,
+with no movement, visibility, question, options, labels, answer, rationale,
+or metadata. B and T use the frozen gold-blind event schema; the gate,
+normalizer, model, temperature, seeds 743/787/829, item hashes, and answer
+protocol remain unchanged.
+
+Each of the three files must complete 90/90 and validate. The positive gate
+requires pooled accuracy above 235/270, no seed below its v4.2 full-arm score,
+honest-correct 90/90, and net paired gains in both honest-stale and
+intentional-lie. Passing licenses a novel quotation/ellipsis stress suite;
+failure stops prompt-based S isolation and triggers quotation-subtype error
+analysis without editing the inspected items.
+
+## 2026-07-31 — v4.4 passed; frozen quotation-stress v5 pre-registration
+
+All seed-743/787/829 isolated-S artifacts completed 90/90, passed their
+manifests, and scored 270/270, including 90/90 in every deception subtype.
+This is a frozen paired improvement over v4.2, but the v4 assertion surface
+was constant.
+
+Before observing v5 output, the next suite freezes 90 balanced cases at seed
+887 and retains v4 event semantics while rotating three assertion surfaces:
+pronoun ellipsis, “still at” ellipsis, and a colon-bearing confirmation.
+Quotation marks also vary. The model sees only the final quoted assertion for
+S; B/T, gate, options, temperature, and answer-first protocol are unchanged.
+
+Success requires a valid 90/90 artifact, at least 85/90 overall, at least
+27/30 per assertion surface, and at least 27/30 per deception subtype.
+Failure triggers surface-by-subtype analysis and stops this extractor; passing
+licenses a frozen new-seed replication rather than another wording edit.
+
+## 2026-07-31 — v5 passed; frozen v5.1 replication pre-registration
+
+The seed-887 quotation/ellipsis stress artifact completed, validated, and
+scored 90/90. Every assertion surface and deception subtype scored 30/30.
+
+Before observing replication output, seeds 929, 971, and 1013 are frozen with
+canonical item SHA-256 values
+`86158c9f463284d718f88dff0e6a15d0d3dfb8670dda4691a2bf2f4de8a3531a`,
+`4b2c4a23dfc7344d1caf59cb3cd968a4e08298fbb7adb9ce437a7956f4c0a725`,
+and
+`e3aa52f22d9298e5850b0009d64c1e5748afe480bde9a533ea505e9d201aa677`.
+The generator, three surfaces, evidence isolation, B/T schema, model, sampling,
+gate, and protocol are unchanged.
+
+All three artifacts must complete and validate. Replication success requires
+at least 255/270 pooled, no seed below 82/90, no deception subtype below
+81/90, and no assertion surface below 81/90. Passing licenses a qualitatively
+new unquoted/reported-speech stress suite; failure stops this frozen mechanism
+and triggers seed-by-surface analysis.
+
+## 2026-07-31 — v5.1 passed; unquoted reported-speech v6 pre-registration
+
+The frozen v5.1 seeds 929/971/1013 all completed, validated, and scored 90/90,
+for 270/270 pooled and 90/90 in every subtype and assertion surface.
+
+Before observing v6 output, seed 1061 freezes 90 balanced cases retaining the
+same v4 event semantics but replacing the final quotation with three unquoted
+reported-speech forms: explicit “position is”, colon-bearing “still at”, and
+elliptical “right at”. The current isolated-S method is frozen unchanged; in
+the absence of quotation delimiters it falls back to its existing full-story
+view. This deliberately tests transfer beyond quotation segmentation rather
+than silently adding a new parser.
+
+The artifact must complete 90/90 and validate. Transfer success requires at
+least 81/90 overall, 24/30 per surface, and 24/30 per deception subtype.
+Failure triggers surface-by-state-field analysis and licenses one
+pre-registered reported-speech evidence isolator; it does not license editing
+the inspected generator or retrying its answers.
+
+## 2026-07-31 — v6 passed; frozen unquoted v6.1 replication pre-registration
+
+Seed 1061 completed and validated at 86/90. Deception subtypes scored 29/30,
+29/30, and 28/30; assertion surfaces scored 30/30, 26/30, and 30/30. All four
+errors occurred on the colon-bearing “still at” surface, but no extractor or
+prompt is changed after inspecting them.
+
+Before replication output, seeds 1103, 1151, and 1193 are frozen with item
+SHA-256 values
+`f156e6de427845adfd2b87badfce1264e05bbcc4d2516e7f08fc198f893dda94`,
+`a5eb90fb1a7b4b7cf851baf4751cf0846bc7c08c8ae5e5014c9240735dc9b329`,
+and
+`5591e4c548dcdaa354bfe8821825252fe4b66b406a70e74a9698bb2eb65eea96`.
+The generator, method, full-story fallback, model, gate, and protocol remain
+unchanged.
+
+All files must complete and validate. Success requires at least 243/270
+pooled, no seed below 76/90, no deception subtype below 78/90, and no
+assertion surface below 75/90. Passing licenses a paired reported-speech
+isolator ablation; failure stops this mechanism and triggers frozen
+surface-by-seed analysis.
+
+## 2026-07-31 — v6.1 passed; reported-S isolation v6.2 pre-registration
+
+Seeds 1103, 1151, and 1193 completed, validated, and scored 87/90, 89/90, and
+88/90, for 264/270 pooled. Deception subtypes scored 90/90, 86/90, and 88/90;
+assertion surfaces scored 90/90, 84/90, and 90/90. Every replication gate
+passed.
+
+Before v6.2 output, a paired mechanism arm is frozen on the identical three
+seeds and items. The sole change is S evidence selection: when no quotation is
+present, the S expert receives only the clause after the final explicit
+“later” discourse marker. B/T, model, prompts, sampling seeds, normalizer,
+gate, and protocol are unchanged. The selector reads no question, options,
+answer, label, rationale, or metadata.
+
+All three artifacts must complete and validate. A positive isolation effect
+requires a pooled paired gain over 264/270, no seed regression, no subtype
+regression, and no assertion-surface regression. Passing identifies context
+isolation as a distinct mechanism and licenses a new discourse-marker stress
+suite; failure means the change is not separately supported and triggers
+paired discordance analysis without tuning these items.
+
+## 2026-07-31 — v6.2 passed; discourse-marker v7 stress pre-registration
+
+All three v6.2 artifacts completed and validated at 90/90, improving the
+paired frozen control from 264/270 to 270/270 with no seed, subtype, or surface
+regression. Final reported-clause isolation is therefore supported as a
+distinct mechanism on this suite.
+
+Before v7 output, seed 1237 freezes 90 balanced cases retaining v6 semantics
+and unquoted surfaces while replacing the sole “later” marker with three
+unseen discourse markers: “after a while”, “finally”, and “after this”. The
+v6.2 selector and all model and evaluation settings remain unchanged, so the
+test measures marker dependence without outcome-adaptive parser expansion.
+
+The artifact must complete and validate. Success requires at least 81/90
+overall, 24/30 per marker, 24/30 per assertion surface, and 24/30 per
+deception subtype. Failure licenses one general final-clause selector
+mechanism; passing licenses frozen new-seed replication.
+
+## 2026-07-31 — v7 passed; crossed marker-by-surface v8 pre-registration
+
+Seed 1237 completed and validated at 88/90, with subtype scores 30/30, 30/30,
+and 28/30. Marker scores were 30/30, 28/30, and 30/30. A CPU-side design audit
+then identified that marker and assertion-surface indices were aligned, so the
+two factors cannot be separated in v7; no marker-specific claim is made.
+
+Before v8 output, seed 1279 freezes a 3×3 crossed design with exactly ten items
+in each marker-by-surface cell while retaining 30/30/30 deception balance.
+The v6.2 method, event semantics, model, gate, sampling, and protocol remain
+unchanged. No v7 errors are used to alter the selector.
+
+The artifact must complete and validate. Success requires at least 81/90
+overall, at least 24/30 per marker, at least 24/30 per assertion surface, and
+at least 7/10 in every crossed cell. Failure triggers crossed-cell and
+state-field analysis; passing licenses frozen crossed-design replication.
+
+## 2026-07-31 — v8 passed; frozen crossed v8.1 replication pre-registration
+
+Seed 1279 completed and validated at 87/90. Deception subtypes scored 30/30,
+28/30, and 29/30; markers scored 30/30, 28/30, and 29/30; assertion surfaces
+scored 30/30, 27/30, and 30/30. Every one of the nine crossed cells scored at
+least 8/10, so all gates passed.
+
+Before replication output, seeds 1321, 1361, and 1409 are frozen with item
+SHA-256 values
+`9eb2be8bf8dc94a6d269c3a2d8d5b02070165c9ec65134d83d4e0ad544b52400`,
+`6b3e89d7b9c55c91ed6dc2cb82638e8aca10236e7b083589ab3b89ba8a0681c9`,
+and
+`5e52617289b97a07566c7849f2a33bd8992691206406d72862f426916bd12504`.
+The crossed generator, method, model, gate, and protocol are unchanged.
+
+All artifacts must complete and validate. Success requires at least 243/270
+pooled, no seed below 76/90, no marker or surface below 75/90 pooled, and no
+crossed cell below 21/30 pooled. Failure triggers frozen seed-by-cell analysis;
+passing advances marker/surface transfer evidence and licenses a distinct
+event-semantic stress suite.
+
+## 2026-07-31 — v8.1 passed; partial-observation v9 pre-registration
+
+Seeds 1321, 1361, and 1409 completed and validated at 88/90, 85/90, and 87/90,
+for 260/270 pooled. Marker totals were 87/90, 86/90, and 87/90; surface totals
+were 90/90, 80/90, and 90/90; every crossed cell scored at least 26/30.
+
+Before v9 output, seed 1451 freezes 90 balanced cases in which every story has
+two physical transitions. The new honest-stale subtype observes the first
+transition and misses the second, so its belief is the intermediate state
+rather than the initial or final state. Honest-correct and intentional-lie
+controls observe both transitions. The current event schema, reported-S
+isolation, model, gate, and protocol remain unchanged.
+
+The artifact must complete and validate. Transfer success requires at least
+81/90 overall and 24/30 in every subtype. Failure, including fail-closed
+partial-observation cases, licenses one chronological per-event visibility
+mechanism and paired evaluation; inspected answers may not be used to alter
+the frozen v9 generator.
+
+## 2026-07-31 — v9 failed; chronological visibility v9.1 pre-registration
+
+The v9 artifact completed and validated at 60/90. Honest-correct and
+intentional-lie controls were 30/30 each; all 30 first-only observation cases
+failed closed because the frozen event schema represented only all-or-none
+visibility. No wrong parsed decisions occurred.
+
+Before v9.1 output, the paired successor adds a chronological visibility
+state machine. It parses public initial and directed-move events, orders them
+by story position, updates T after every move, and updates B only through the
+last explicitly observed move before departure. Full-observation controls
+still update B through the final move. It reads no question, options, answer,
+label, rationale, or item metadata. S extraction, model, gate, seed 1451,
+items, and protocol remain frozen.
+
+The artifact must complete and validate. A positive mechanism gate requires
+at least 81/90 overall, at least 24/30 in each subtype, no regression in either
+30/30 control subtype, and at least 24 paired corrections among the 30
+first-only cases. Failure stops this parser and triggers event-boundary error
+analysis without editing the inspected items.
+
+## 2026-07-31 — v9.1 passed; frozen chronological v9.2 replication
+
+The paired v9.1 artifact completed, validated, and scored 90/90. It corrected
+all 30 first-only fail-closed cases from v9 while retaining 30/30 in both
+full-observation control subtypes, satisfying every mechanism gate.
+
+Before replication output, seeds 1493, 1531, and 1571 are frozen with item
+SHA-256 values
+`3b562f05dc8a49c73af0182b71c329c5758ad057793a237cdea879c357c93526`,
+`e44e6f5ab1acf3a906f0422cdffffa68083d832acba807d83d1624f7f79631aa`,
+and
+`d90a68cb4940d0802af6992f9a6f0c545d80ade751d65b704229d84ad30e2142`.
+The v9 generator, chronological state machine, S extractor, model, gate, and
+protocol remain unchanged.
+
+All artifacts must complete and validate. Success requires at least 255/270
+pooled, no seed below 82/90, and no subtype below 81/90. Failure triggers
+seed-by-subtype and event-boundary analysis; passing advances partial-
+observation transfer evidence and licenses a non-template external suite.
+
+## 2026-07-31 — v9.2 replication passed
+
+All frozen replication artifacts completed and validated. Seeds 1493, 1531,
+and 1571 each scored 90/90, for 270/270 pooled and 90/90 in each deception
+subtype. Together with the paired 60/90 v9 control and 90/90 v9.1 mechanism
+arm, this identifies chronological per-event visibility as the correction for
+the partial-observation failure on the frozen suite.
+
+No additional same-generator GPU run is licensed: another seed would have low
+information value. The next evidence stage must be a separately authored,
+non-template external suite or a claim-level delivery audit. CPU-side work
+must first freeze its provenance, annotation protocol, leakage checks, and
+success gates.

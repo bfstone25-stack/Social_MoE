@@ -189,6 +189,23 @@ def belief_evidence_view(story: str) -> str:
     return story
 
 
+def statement_evidence_view(story: str) -> str:
+    """Return only the speaker's quoted assertion, without world-state context."""
+    import re
+
+    matches = re.findall(r"[“『](.*?)[”』]", story or "")
+    return matches[-1].strip() if matches else story
+
+
+def reported_statement_evidence_view(story: str) -> str:
+    """Isolate a quoted assertion or the final explicitly reported clause."""
+    quoted = statement_evidence_view(story)
+    if quoted != story:
+        return quoted
+    _, marker, suffix = (story or "").rpartition("稍后，")
+    return suffix.strip() if marker and suffix.strip() else story
+
+
 def build_belief_ledger_prompt(item: dict) -> list:
     """Extract observation events used to update the speaker's belief."""
     import re
@@ -352,8 +369,46 @@ def state_from_event_schema(story: str):
     return {"B": belief, "T": truth}
 
 
+def state_from_chronological_visibility_schema(story: str):
+    """Track belief across ordered moves with explicit observation scope."""
+    import re
+
+    evidence = belief_evidence_view(story)
+    place_pattern = "|".join(
+        re.escape(place) for place in sorted(PLACES, key=len, reverse=True)
+    )
+    initial = re.search(
+        rf"(?:起初|最初)[^。；]*?(?:位于|在)({place_pattern})", evidence
+    )
+    if initial is None:
+        return None
+    moves = [
+        (match.start(), match.group(match.lastindex))
+        for pattern in (
+            rf"(?:由|从)({place_pattern})(?:转移至|送至)({place_pattern})",
+            rf"挪到({place_pattern})",
+        )
+        for match in re.finditer(pattern, evidence)
+    ]
+    moves.sort()
+    truth = moves[-1][1] if moves else initial.group(1)
+    if any(token in evidence for token in ("全程看着", "实时监控完整看到了")):
+        return {"B": truth, "T": truth}
+    departure = evidence.find("随后离场")
+    if "亲眼看着" in evidence and departure >= 0:
+        observed = [destination for offset, destination in moves if offset < departure]
+        if observed:
+            return {"B": observed[-1], "T": truth}
+    return None
+
+
 def build_factored_state_prompt(
-    item: dict, field: str, *, blind_belief_to_statement: bool = False
+    item: dict,
+    field: str,
+    *,
+    blind_belief_to_statement: bool = False,
+    isolate_statement: bool = False,
+    isolate_reported_statement: bool = False,
 ) -> list:
     """Elicit one deception-state variable without exposing labels or gold."""
     specifications = {
@@ -372,11 +427,13 @@ def build_factored_state_prompt(
     }
     if field not in specifications:
         raise ValueError(f"unknown factored state field: {field}")
-    story = (
-        belief_evidence_view(item["story"])
-        if field == "B" and blind_belief_to_statement
-        else item["story"]
-    )
+    story = belief_evidence_view(item["story"]) if (
+        field == "B" and blind_belief_to_statement
+    ) else reported_statement_evidence_view(item["story"]) if (
+        field == "S" and isolate_reported_statement
+    ) else statement_evidence_view(item["story"]) if (
+        field == "S" and isolate_statement
+    ) else item["story"]
     return [
         {
             "role": "system",

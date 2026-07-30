@@ -15,6 +15,11 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
     from .soc_tasks_v2 import gen_items_v2, parse_answer_v2
     from .soc_tasks_v3 import gen_items_v3
     from .soc_tasks_v4 import gen_items_v4
+    from .soc_tasks_v5 import gen_items_v5
+    from .soc_tasks_v6 import gen_items_v6
+    from .soc_tasks_v7 import gen_items_v7
+    from .soc_tasks_v8 import gen_items_v8
+    from .soc_tasks_v9 import gen_items_v9
     from .soc_tasks import (
         build_factored_state_prompt,
         build_belief_ledger_prompt,
@@ -29,6 +34,7 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
         parse_belief_ledger,
         parse_bst_state,
         state_from_event_schema,
+        state_from_chronological_visibility_schema,
         world_state_from_story,
     )
 except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
@@ -36,6 +42,11 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
     from soc_tasks_v2 import gen_items_v2, parse_answer_v2
     from soc_tasks_v3 import gen_items_v3
     from soc_tasks_v4 import gen_items_v4
+    from soc_tasks_v5 import gen_items_v5
+    from soc_tasks_v6 import gen_items_v6
+    from soc_tasks_v7 import gen_items_v7
+    from soc_tasks_v8 import gen_items_v8
+    from soc_tasks_v9 import gen_items_v9
     from soc_tasks import (
         build_factored_state_prompt,
         build_belief_ledger_prompt,
@@ -50,6 +61,7 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
         parse_belief_ledger,
         parse_bst_state,
         state_from_event_schema,
+        state_from_chronological_visibility_schema,
         world_state_from_story,
     )
 
@@ -81,6 +93,10 @@ def run_item(llm, method, it):
             if method in (
                 "social_moe_visibility_world_state",
                 "social_moe_event_schema",
+                "social_moe_event_schema_b_only",
+                "social_moe_event_schema_isolated_s",
+                "social_moe_event_schema_reported_s",
+                "social_moe_chronological_event_schema",
             )
             else method
         )
@@ -96,16 +112,38 @@ def run_item(llm, method, it):
         "social_moe_visibility_router",
         "social_moe_visibility_world_state",
         "social_moe_event_schema",
+        "social_moe_event_schema_b_only",
+        "social_moe_event_schema_isolated_s",
+        "social_moe_event_schema_reported_s",
+        "social_moe_chronological_event_schema",
     ) and it["kind"] == "decept":
         responses = {}
         state = {}
         llm_calls = 0
         for field in ("B", "S", "T"):
             event_state = (
-                state_from_event_schema(it["story"])
-                if method == "social_moe_event_schema" else None
+                state_from_chronological_visibility_schema(it["story"])
+                if method == "social_moe_chronological_event_schema"
+                else state_from_event_schema(it["story"])
+                if method in (
+                    "social_moe_event_schema",
+                    "social_moe_event_schema_b_only",
+                    "social_moe_event_schema_isolated_s",
+                    "social_moe_event_schema_reported_s",
+                ) else None
             )
-            if field in ("B", "T") and method == "social_moe_event_schema":
+            if (
+                field in ("B", "T")
+                and method in (
+                    "social_moe_event_schema",
+                    "social_moe_event_schema_isolated_s",
+                    "social_moe_event_schema_reported_s",
+                    "social_moe_chronological_event_schema",
+                )
+            ) or (
+                field == "B"
+                and method == "social_moe_event_schema_b_only"
+            ):
                 value = event_state.get(field) if event_state else None
                 responses[field] = json.dumps(
                     {field: value, "source": "gold-blind-event-schema-v1"},
@@ -142,6 +180,15 @@ def run_item(llm, method, it):
                             method
                             == "social_moe_modular_factored_normalized_b_blind"
                         ),
+                        isolate_statement=(
+                            method == "social_moe_event_schema_isolated_s"
+                        ),
+                        isolate_reported_statement=(
+                            method in (
+                                "social_moe_event_schema_reported_s",
+                                "social_moe_chronological_event_schema",
+                            )
+                        ),
                     ), max_tokens=128,
                     temperature=0.3, seed=stable_seed,
                 )
@@ -156,6 +203,10 @@ def run_item(llm, method, it):
                     "social_moe_visibility_router",
                     "social_moe_visibility_world_state",
                     "social_moe_event_schema",
+                    "social_moe_event_schema_b_only",
+                    "social_moe_event_schema_isolated_s",
+                    "social_moe_event_schema_reported_s",
+                    "social_moe_chronological_event_schema",
                 )
             ):
                 value = canonicalize_location(value)
@@ -175,7 +226,13 @@ def run_item(llm, method, it):
                 if method == "social_moe_modular_ledger"
                 else (
                     "gold-blind-event-schema-v1"
-                    if method == "social_moe_event_schema"
+                    if method in (
+                        "social_moe_event_schema",
+                        "social_moe_event_schema_b_only",
+                        "social_moe_event_schema_isolated_s",
+                        "social_moe_event_schema_reported_s",
+                        "social_moe_chronological_event_schema",
+                    )
                     else (
                         "explicit-visibility-constraint-v1"
                         if method in (
@@ -198,6 +255,10 @@ def run_item(llm, method, it):
                             "social_moe_visibility_router",
                             "social_moe_visibility_world_state",
                             "social_moe_event_schema",
+                            "social_moe_event_schema_b_only",
+                            "social_moe_event_schema_isolated_s",
+                            "social_moe_event_schema_reported_s",
+                            "social_moe_chronological_event_schema",
                         )
                         else "full-story-v1"
                     )
@@ -212,13 +273,22 @@ def run_item(llm, method, it):
                     "social_moe_visibility_router",
                     "social_moe_visibility_world_state",
                     "social_moe_event_schema",
+                    "social_moe_event_schema_b_only",
+                    "social_moe_event_schema_isolated_s",
+                    "social_moe_event_schema_reported_s",
+                    "social_moe_chronological_event_schema",
                 )
                 else None
             ),
             "parse_ok": parse_ok,
             "truth_updater": (
                 "gold-blind-event-schema-v1"
-                if method == "social_moe_event_schema"
+                if method in (
+                    "social_moe_event_schema",
+                    "social_moe_event_schema_isolated_s",
+                    "social_moe_event_schema_reported_s",
+                    "social_moe_chronological_event_schema",
+                )
                 else (
                     "physical-movement-state-v1"
                     if method == "social_moe_visibility_world_state" else None
@@ -274,7 +344,32 @@ def main():
     llm = LLM(cache_path=CACHE_PATH)
     os.makedirs("results", exist_ok=True)
 
-    if TASK_SUITE == "v4":
+    if TASK_SUITE == "v9":
+        generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 1451
+        n_moves = None
+        items = gen_items_v9(seed=generator_seed)
+        print("[suite] partial-observation event stress v9", flush=True)
+    elif TASK_SUITE == "v8":
+        generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 1279
+        n_moves = None
+        items = gen_items_v8(seed=generator_seed)
+        print("[suite] crossed marker-by-surface stress v8", flush=True)
+    elif TASK_SUITE == "v7":
+        generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 1237
+        n_moves = None
+        items = gen_items_v7(seed=generator_seed)
+        print("[suite] frozen discourse-marker stress v7", flush=True)
+    elif TASK_SUITE == "v6":
+        generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 1061
+        n_moves = None
+        items = gen_items_v6(seed=generator_seed)
+        print("[suite] frozen unquoted reported-speech stress v6", flush=True)
+    elif TASK_SUITE == "v5":
+        generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 887
+        n_moves = None
+        items = gen_items_v5(seed=generator_seed)
+        print("[suite] frozen quotation/ellipsis stress v5", flush=True)
+    elif TASK_SUITE == "v4":
         generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 701
         n_moves = None
         items = gen_items_v4(seed=generator_seed)
