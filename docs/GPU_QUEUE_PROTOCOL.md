@@ -129,3 +129,12 @@ tokens by design. A PID-aware single-instance lock prevents overlapping audits,
 and the WSL snapshot has a 20-second hard timeout. Each wake is restricted to
 one validation/analysis cycle and at most one newly pre-registered eval-only
 arm. Automatic training and preemption of unrelated GPU owners are forbidden.
+
+Every GPU lease uses a CPU shadow pipeline. While the lease runs, the reasoning
+layer prepares validation commands, explicit success/failure decision branches,
+the next-arm preregistration draft, relevant tests, and synchronization/enqueue
+commands. On terminal completion it validates first, applies the predeclared
+decision gate, and promptly queues the justified successor. A scientifically
+unjustified branch remains empty rather than manufacturing utilization, but
+its concrete blocker becomes immediate CPU-side work. Training remains
+disabled unless separately authorized.
