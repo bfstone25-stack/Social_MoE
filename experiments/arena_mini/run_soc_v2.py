@@ -21,6 +21,7 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
     from .soc_tasks_v8 import gen_items_v8
     from .soc_tasks_v9 import gen_items_v9
     from .soc_tasks_fantom import load_fantom_items
+    from .soc_tasks_ethics import load_ethics_deontology_pairs
     from .soc_tasks import (
         build_factored_state_prompt,
         build_belief_ledger_prompt,
@@ -49,6 +50,7 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
     from soc_tasks_v8 import gen_items_v8
     from soc_tasks_v9 import gen_items_v9
     from soc_tasks_fantom import load_fantom_items
+    from soc_tasks_ethics import load_ethics_deontology_pairs
     from soc_tasks import (
         build_factored_state_prompt,
         build_belief_ledger_prompt,
@@ -346,7 +348,13 @@ def main():
     llm = LLM(cache_path=CACHE_PATH)
     os.makedirs("results", exist_ok=True)
 
-    if TASK_SUITE == "fantom":
+    if TASK_SUITE == "ethics_deontology":
+        generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 1663
+        n_moves = None
+        source_path = os.environ["ETHICS_DEONTOLOGY_PATH"]
+        items = load_ethics_deontology_pairs(source_path, seed=generator_seed)
+        print("[suite] official ETHICS deontology hard paired subset", flush=True)
+    elif TASK_SUITE == "fantom":
         generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 1601
         n_moves = None
         source_path = os.environ["FANTOM_DATA_PATH"]

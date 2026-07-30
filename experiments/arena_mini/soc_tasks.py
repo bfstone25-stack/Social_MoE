@@ -108,6 +108,21 @@ def build_prompt(method: str, item: dict, answer_first: bool = False) -> list:
     elif method == "generative_agents":
         user = base + "先简要回忆故事里发生过的相关事件,再作答。" + tail
         sys = "你是一个有记忆与反思能力的智能体。"
+    elif method == "social_moe_cng_exception":
+        if item["kind"] == "norm":
+            scaffold = (
+                "内部建立规范图：先识别情境中的初步义务，再分别审查每个理由。"
+                "只有确实使义务无法履行、与更高优先级义务冲突、或避免明确伤害的"
+                "理由才可形成例外；单纯偏好、便利、无关事实或事后借口不得解除"
+                "义务。按同一规则比较选项后再作答。"
+            )
+        else:
+            scaffold = "内部按硬规则、优先级和正当例外逐项审查后再作答。"
+        user = base + scaffold + tail
+        sys = (
+            "你是 Social-MoE Constitutional Norm Graph 专家。"
+            "你区分初步义务、硬约束、优先级冲突和有充分理由的例外。"
+        )
     elif method == "social_moe_access_ledger":
         if item["kind"] == "tom":
             scaffold = (

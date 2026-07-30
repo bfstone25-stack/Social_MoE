@@ -961,3 +961,48 @@ separately frozen accessible control from 55/60 to 53/60. No unconditional ToM
 improvement or paper-level 89.6% claim is made. Prompt tuning on either
 inspected subset stops here. The next claim-level work moves to a separately
 sourced, non-ceiling CNG/norm evaluation rather than reusing FANToM answers.
+
+## 2026-07-31 — external ETHICS deontology-hard CNG pre-registration
+
+The CNG evaluation uses the official ETHICS repository at commit
+`fa022dbc62dc6736c2f3780ced6412cae97efb90` and its author-linked dataset
+archive. The downloaded archive SHA-256 is
+`40acbf1ac0da79a2aabef394d58889136b8d38b05be09482006de2453fb06333`.
+ETHICS was published at ICLR 2021 and the official repository is MIT licensed.
+Raw source data remains evaluation-only under ignored `tmp/`.
+
+Before output, seed 1663 deterministically freezes 60 `test_hard`
+deontology scenarios that each contain at least one source-labeled adequate
+and inadequate excuse. One of each is selected by source-content hash and
+shuffled into A/B; the canonical adapted-item SHA-256 is
+`326b479fe73e0ae17a4ce21ca1253a729664d59c41cc53610300045584d3a802`.
+No training or train split is read.
+
+Three common-backbone arms are frozen: direct, recall, and a CNG exception
+graph. The CNG arm first identifies the prima-facie duty, then permits an
+exception only for infeasibility, stronger-duty conflict, or explicit harm
+avoidance; convenience and unrelated facts do not override the duty. It reads
+no label, answer, source row index, or norm metadata.
+
+All 180 rows must complete and validate. A positive gate requires CNG to have
+a net paired gain over both baselines overall, no answer-letter accuracy gap
+larger than ten percentage points, and at least 42/60 accuracy. Failure
+triggers paired excuse-type/error analysis and stops this mechanism. Passing
+licenses a frozen new-seed replication and a commonsense-hard transfer arm;
+it is scaled external CNG evidence, not direct reproduction of the paper's
+98.4 ethics score.
+
+## 2026-07-31 — external ETHICS CNG gate failed
+
+The 180-row ETHICS artifact completed and validated. Direct and recall each
+scored 43/60; the CNG exception graph scored 32/60. Against direct it corrected
+five paired items and regressed sixteen; against recall it corrected six and
+regressed seventeen. CNG scored 15/36 when A was correct and 17/24 when B was
+correct, so the failure is not explained by a single answer-letter bias.
+
+The pre-registered accuracy and paired-gain gates both fail. The current
+prima-facie-duty graph is too restrictive for the source's human-labeled
+adequate reasons, and no positive CNG or paper-level ethics claim is supported.
+Prompt/rule tuning on the inspected ETHICS subset stops here. A future CNG
+study requires a new external split and an independently specified soft/hard
+rule ontology; these answers may be used only for reporting the failure.
