@@ -138,3 +138,11 @@ decision gate, and promptly queues the justified successor. A scientifically
 unjustified branch remains empty rather than manufacturing utilization, but
 its concrete blocker becomes immediate CPU-side work. Training remains
 disabled unless separately authorized.
+
+A strong positive gate advances only the tested arm and scope; it never ends
+the pipeline by itself. The CPU shadow must next prepare a frozen replication,
+paired ablation, novel-form external-validity suite, or robustness stress test.
+If that suite is missing, constructing and testing it is the current CPU task,
+not a reason to report an indefinite wait. Mixed or negative results similarly
+feed one preregistered mechanism-level successor when justified, without
+tuning on inspected answers.
