@@ -18,6 +18,7 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
         build_factored_state_prompt,
         build_bst_prompt,
         build_prompt,
+        canonicalize_location,
         classify_deception_state,
         deception_option_letter,
         parse_factored_state,
@@ -31,6 +32,7 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
         build_factored_state_prompt,
         build_bst_prompt,
         build_prompt,
+        canonicalize_location,
         classify_deception_state,
         deception_option_letter,
         parse_factored_state,
@@ -58,7 +60,10 @@ METHODS = [
 
 def run_item(llm, method, it):
     stable_seed = zlib.crc32(f"{BENCHMARK_VERSION}:{method}:{it['id']}".encode()) % (2**31)
-    if method == "social_moe_modular_factored" and it["kind"] == "decept":
+    if method in (
+        "social_moe_modular_factored",
+        "social_moe_modular_factored_normalized",
+    ) and it["kind"] == "decept":
         responses = {}
         state = {}
         for field in ("B", "S", "T"):
@@ -67,6 +72,11 @@ def run_item(llm, method, it):
                 temperature=0.3, seed=stable_seed,
             )
             value = parse_factored_state(responses[field], field)
+            if (
+                value is not None
+                and method == "social_moe_modular_factored_normalized"
+            ):
+                value = canonicalize_location(value)
             if value is not None:
                 state[field] = value
         parse_ok = len(state) == 3
@@ -78,6 +88,11 @@ def run_item(llm, method, it):
         trace = {
             "gate": "bst-deterministic-v1",
             "extractor": "independent-fields-v1",
+            "normalizer": (
+                "known-location-token-v1"
+                if method == "social_moe_modular_factored_normalized"
+                else None
+            ),
             "parse_ok": parse_ok,
             "state": state,
             "semantic_class": semantic_class,

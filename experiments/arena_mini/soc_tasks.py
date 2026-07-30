@@ -232,6 +232,17 @@ def parse_factored_state(text: str, field: str):
     return value.strip() if isinstance(value, str) and value.strip() else None
 
 
+def canonicalize_location(value: str):
+    """Reduce a phrase to one known location without consulting benchmark gold."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    matches = [place for place in PLACES if place in value]
+    if len(matches) == 1:
+        return matches[0]
+    return value or None
+
+
 def parse_bst_state(text: str):
     """Parse a strict B/S/T JSON object without consulting benchmark gold."""
     import json
