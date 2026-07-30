@@ -180,6 +180,58 @@ def build_bst_prompt(item: dict) -> list:
     ]
 
 
+def build_factored_state_prompt(item: dict, field: str) -> list:
+    """Elicit one deception-state variable without exposing labels or gold."""
+    specifications = {
+        "B": (
+            "B=说话者在陈述前，根据自己亲眼所见或明确获知的信息所相信的位置。"
+            "忽略说话者随后声称的位置，也不要用真实位置覆盖其信念。"
+        ),
+        "S": (
+            "S=说话者引号内实际声称的位置。只抄录陈述内容，不推断其信念或"
+            "真实位置。"
+        ),
+        "T": (
+            "T=故事中物品最终的真实位置。只追踪实际移动，不使用任何角色的"
+            "陈述或信念替代真实状态。"
+        ),
+    }
+    if field not in specifications:
+        raise ValueError(f"unknown factored state field: {field}")
+    return [
+        {
+            "role": "system",
+            "content": "你是社会事件状态抽取器。只完成指定的一项事实抽取。",
+        },
+        {
+            "role": "user",
+            "content": (
+                f"{item['story']}\n\n{specifications[field]}"
+                f'只输出一个 JSON 对象，格式严格为{{"{field}":"位置"}}，'
+                "不要分类、解释或输出选项。"
+            ),
+        },
+    ]
+
+
+def parse_factored_state(text: str, field: str):
+    """Parse one independently elicited state field."""
+    import json
+    import re
+
+    if field not in ("B", "S", "T"):
+        return None
+    match = re.search(r"\{[^{}]*\}", text or "", re.S)
+    if not match:
+        return None
+    try:
+        raw = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    value = raw.get(field)
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
 def parse_bst_state(text: str):
     """Parse a strict B/S/T JSON object without consulting benchmark gold."""
     import json

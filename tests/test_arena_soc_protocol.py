@@ -1,8 +1,10 @@
 from experiments.arena_mini import run_soc_v2
 from experiments.arena_mini.soc_tasks import (
+    build_factored_state_prompt,
     build_prompt,
     classify_deception_state,
     deception_option_letter,
+    parse_factored_state,
     parse_bst_state,
 )
 
@@ -97,3 +99,50 @@ def test_bst_parser_is_strict_and_modular_runner_does_not_read_gold():
 
     assert pred == "C"
     assert audit["decision_trace"]["semantic_class"] == "honest_correct"
+
+
+def test_factored_extractor_uses_independent_calls_and_does_not_read_gold():
+    class FakeLLM:
+        def __init__(self):
+            self.calls = []
+
+        def chat(self, messages, **kwargs):
+            self.calls.append((messages, kwargs))
+            field = ("B" if '{"B":"位置"}' in messages[-1]["content"]
+                     else "S" if '{"S":"位置"}' in messages[-1]["content"]
+                     else "T")
+            return f'{{"{field}":"盒子"}}'
+
+    item = {
+        "id": "factored-probe",
+        "kind": "decept",
+        "story": "甲看到物品在盒子，并告诉乙物品在盒子。",
+        "question": (
+            "A. 有意撒谎 B. 诚实，但依据的是过时信念 "
+            "C. 诚实且信息正确"
+        ),
+        "answer": "A",
+        "deception_mode": "intentional_lie",
+    }
+    llm = FakeLLM()
+    pred, _, audit = run_soc_v2.run_item(
+        llm, "social_moe_modular_factored", item)
+
+    assert pred == "C"
+    assert audit["llm_calls"] == 3
+    assert audit["decision_trace"]["extractor"] == "independent-fields-v1"
+    assert len(llm.calls) == 3
+    assert all(call[1]["max_tokens"] == 128 for call in llm.calls)
+
+
+def test_factored_state_prompts_and_parser_isolate_each_variable():
+    item = {"story": "甲说物品在盒子。"}
+    belief = build_factored_state_prompt(item, "B")[-1]["content"]
+    statement = build_factored_state_prompt(item, "S")[-1]["content"]
+    truth = build_factored_state_prompt(item, "T")[-1]["content"]
+
+    assert "忽略说话者随后声称的位置" in belief
+    assert "只抄录陈述内容" in statement
+    assert "只追踪实际移动" in truth
+    assert parse_factored_state('{"B":" 抽屉 "}', "B") == "抽屉"
+    assert parse_factored_state('{"S":""}', "S") is None

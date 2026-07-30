@@ -15,10 +15,12 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
     from .soc_tasks_v2 import gen_items_v2, parse_answer_v2
     from .soc_tasks_v3 import gen_items_v3
     from .soc_tasks import (
+        build_factored_state_prompt,
         build_bst_prompt,
         build_prompt,
         classify_deception_state,
         deception_option_letter,
+        parse_factored_state,
         parse_bst_state,
     )
 except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
@@ -26,10 +28,12 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
     from soc_tasks_v2 import gen_items_v2, parse_answer_v2
     from soc_tasks_v3 import gen_items_v3
     from soc_tasks import (
+        build_factored_state_prompt,
         build_bst_prompt,
         build_prompt,
         classify_deception_state,
         deception_option_letter,
+        parse_factored_state,
         parse_bst_state,
     )
 
@@ -54,6 +58,37 @@ METHODS = [
 
 def run_item(llm, method, it):
     stable_seed = zlib.crc32(f"{BENCHMARK_VERSION}:{method}:{it['id']}".encode()) % (2**31)
+    if method == "social_moe_modular_factored" and it["kind"] == "decept":
+        responses = {}
+        state = {}
+        for field in ("B", "S", "T"):
+            responses[field] = llm.chat(
+                build_factored_state_prompt(it, field), max_tokens=128,
+                temperature=0.3, seed=stable_seed,
+            )
+            value = parse_factored_state(responses[field], field)
+            if value is not None:
+                state[field] = value
+        parse_ok = len(state) == 3
+        semantic_class = classify_deception_state(state) if parse_ok else None
+        pred = (
+            deception_option_letter(it["question"], semantic_class)
+            if semantic_class else None
+        )
+        trace = {
+            "gate": "bst-deterministic-v1",
+            "extractor": "independent-fields-v1",
+            "parse_ok": parse_ok,
+            "state": state,
+            "semantic_class": semantic_class,
+            "mapped_option": pred,
+        }
+        raw = (
+            json.dumps(responses, ensure_ascii=False)
+            + f"\n\n[GATE] {json.dumps(trace, ensure_ascii=False)}"
+            + f"\n最终答案: {pred or 'UNPARSED'}"
+        )
+        return pred, raw, {"llm_calls": 3, "decision_trace": trace}
     if method == "social_moe_modular" and it["kind"] == "decept":
         analysis = llm.chat(
             build_bst_prompt(it), max_tokens=256, temperature=0.3,
