@@ -14,12 +14,24 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
     from .backbone import LLM
     from .soc_tasks_v2 import gen_items_v2, parse_answer_v2
     from .soc_tasks_v3 import gen_items_v3
-    from .soc_tasks import build_prompt
+    from .soc_tasks import (
+        build_bst_prompt,
+        build_prompt,
+        classify_deception_state,
+        deception_option_letter,
+        parse_bst_state,
+    )
 except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
     from backbone import LLM
     from soc_tasks_v2 import gen_items_v2, parse_answer_v2
     from soc_tasks_v3 import gen_items_v3
-    from soc_tasks import build_prompt
+    from soc_tasks import (
+        build_bst_prompt,
+        build_prompt,
+        classify_deception_state,
+        deception_option_letter,
+        parse_bst_state,
+    )
 
 RESULTS = os.environ.get("RESULTS", "results/soc_v2_results.jsonl")
 CACHE_PATH = os.environ.get("CACHE_PATH", "cache/llm_cache.jsonl")
@@ -41,12 +53,37 @@ METHODS = [
 
 def run_item(llm, method, it):
     stable_seed = zlib.crc32(f"{BENCHMARK_VERSION}:{method}:{it['id']}".encode()) % (2**31)
+    if method == "social_moe_modular" and it["kind"] == "decept":
+        analysis = llm.chat(
+            build_bst_prompt(it), max_tokens=256, temperature=0.3,
+            seed=stable_seed,
+        )
+        state = parse_bst_state(analysis)
+        semantic_class = classify_deception_state(state) if state else None
+        pred = (
+            deception_option_letter(it["question"], semantic_class)
+            if semantic_class else None
+        )
+        trace = {
+            "gate": "bst-deterministic-v1",
+            "parse_ok": state is not None,
+            "state": state,
+            "semantic_class": semantic_class,
+            "mapped_option": pred,
+        }
+        raw = (
+            f"{analysis}\n\n[GATE] {json.dumps(trace, ensure_ascii=False)}"
+            f"\n最终答案: {pred or 'UNPARSED'}"
+        )
+        return pred, raw, {"llm_calls": 1, "decision_trace": trace}
     msgs = build_prompt(method, it, answer_first=ANSWER_FIRST)
     # v2 是三选一,把作答指令里的 A/B 扩成 A/B/C
     msgs[-1]["content"] = msgs[-1]["content"].replace(
         "最终答案: A 或 最终答案: B", "最终答案: A / B / C")
     text = llm.chat(msgs, max_tokens=448, temperature=0.3, seed=stable_seed)
-    return parse_answer_v2(text), text
+    return parse_answer_v2(text), text, {
+        "llm_calls": 1, "decision_trace": None,
+    }
 
 
 def main():
@@ -109,7 +146,7 @@ def main():
             if (method, it["id"]) in done:
                 continue
             t0 = time.time()
-            pred, raw_response = run_item(llm, method, it)
+            pred, raw_response, audit = run_item(llm, method, it)
             rec = dict(method=method, item=it["id"], kind=it["kind"],
                        n_moves=n_moves, answer=it["answer"], pred=pred,
                        correct=(pred == it["answer"]),
@@ -120,7 +157,8 @@ def main():
                        belief_depth=it.get("belief_depth"),
                        query_type=it.get("query_type"),
                        deception_mode=it.get("deception_mode"),
-                       norm_rule=it.get("norm_rule"), raw_response=raw_response)
+                       norm_rule=it.get("norm_rule"), raw_response=raw_response,
+                       **audit)
             with open(RESULTS, "a") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             print(f"[{n}/{total}] {method} {it['id']} ok={rec['correct']} "

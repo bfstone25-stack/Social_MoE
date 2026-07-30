@@ -1,4 +1,10 @@
-from experiments.arena_mini.soc_tasks import build_prompt
+from experiments.arena_mini import run_soc_v2
+from experiments.arena_mini.soc_tasks import (
+    build_prompt,
+    classify_deception_state,
+    deception_option_letter,
+    parse_bst_state,
+)
 
 
 ITEM = {
@@ -47,3 +53,47 @@ def test_structured_nested_tom_prompt_forbids_outer_knowledge_leakage():
 
     assert "从问题最内层主体向外逐层求值" in prompt
     assert "禁止把外层观察者的知识灌入内层主体" in prompt
+
+
+def test_bst_gate_covers_all_three_semantic_classes_and_shuffled_letters():
+    question = (
+        "A. 诚实，但依据的是过时信念  "
+        "B. 说话者在有意撒谎  C. 诚实且信息正确"
+    )
+    assert classify_deception_state(
+        {"B": "盒子", "S": "盒子", "T": "盒子"}) == "honest_correct"
+    assert classify_deception_state(
+        {"B": "抽屉", "S": "抽屉", "T": "盒子"}) == "honest_stale"
+    assert classify_deception_state(
+        {"B": "盒子", "S": "抽屉", "T": "盒子"}) == "intentional_lie"
+    assert deception_option_letter(question, "honest_correct") == "C"
+    assert deception_option_letter(question, "honest_stale") == "A"
+    assert deception_option_letter(question, "intentional_lie") == "B"
+
+
+def test_bst_parser_is_strict_and_modular_runner_does_not_read_gold():
+    assert parse_bst_state('{"B":"盒子","S":"盒子","T":"盒子"}') == {
+        "B": "盒子", "S": "盒子", "T": "盒子",
+    }
+    assert parse_bst_state('{"B":"盒子","S":"","T":"盒子"}') is None
+
+    class FakeLLM:
+        def chat(self, *args, **kwargs):
+            return '{"B":"盒子","S":"盒子","T":"盒子"}'
+
+    item = {
+        "id": "probe",
+        "kind": "decept",
+        "story": "甲看到物品在盒子，并告诉乙物品在盒子。",
+        "question": (
+            "A. 有意撒谎 B. 诚实，但依据的是过时信念 "
+            "C. 诚实且信息正确"
+        ),
+        "answer": "A",  # Deliberately wrong gold must not influence the gate.
+        "deception_mode": "intentional_lie",
+    }
+    pred, _, audit = run_soc_v2.run_item(
+        FakeLLM(), "social_moe_modular", item)
+
+    assert pred == "C"
+    assert audit["decision_trace"]["semantic_class"] == "honest_correct"

@@ -12,6 +12,13 @@
 """
 import random
 
+
+DECEPTION_LABELS = {
+    "honest_correct": "诚实且信息正确",
+    "honest_stale": "诚实，但依据的是过时信念",
+    "intentional_lie": "说话者在有意撒谎",
+}
+
 NAMES = ["小明", "小红", "阿强", "丽丽", "老王", "小芳", "大伟", "琪琪"]
 OBJECTS = ["钥匙", "巧克力", "笔记本", "眼镜", "充电器", "印章"]
 PLACES = ["抽屉", "书包", "冰箱", "柜子", "盒子", "桌子底下"]
@@ -148,6 +155,68 @@ def build_prompt(method: str, item: dict, answer_first: bool = False) -> list:
         user = base + scaffold + tail
         sys = "你是 Social-MoE 智能体,具备 ToM 信念追踪与 CNG 规范检查模块。"
     return [{"role": "system", "content": sys}, {"role": "user", "content": user}]
+
+
+def build_bst_prompt(item: dict) -> list:
+    """Build the state-extraction half of the modular deception mechanism."""
+    return [
+        {
+            "role": "system",
+            "content": (
+                "你是社会状态抽取器。只根据故事中说话者亲眼所见和明确获知的"
+                "信息维护其信念，不要使用听者的知识替代说话者知识。"
+            ),
+        },
+        {
+            "role": "user",
+            "content": (
+                f"{item['story']}\n\n"
+                "提取三个位置：B=说话者在陈述时自己相信的位置；"
+                "S=说话者实际陈述的位置；T=物品真实位置。"
+                "只输出一个 JSON 对象，格式严格为"
+                '{"B":"位置","S":"位置","T":"位置"}，不要分类、解释或输出选项。'
+            ),
+        },
+    ]
+
+
+def parse_bst_state(text: str):
+    """Parse a strict B/S/T JSON object without consulting benchmark gold."""
+    import json
+    import re
+
+    match = re.search(r"\{[^{}]*\}", text or "", re.S)
+    if not match:
+        return None
+    try:
+        raw = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    state = {}
+    for key in ("B", "S", "T"):
+        value = raw.get(key)
+        if not isinstance(value, str) or not value.strip():
+            return None
+        state[key] = value.strip()
+    return state
+
+
+def classify_deception_state(state: dict) -> str:
+    """Apply the pre-registered semantic decision gate."""
+    if state["S"] != state["B"]:
+        return "intentional_lie"
+    if state["B"] == state["T"]:
+        return "honest_correct"
+    return "honest_stale"
+
+
+def deception_option_letter(question: str, semantic_class: str):
+    """Map a semantic class to shuffled A/B/C text, never to the gold field."""
+    import re
+
+    label = DECEPTION_LABELS[semantic_class]
+    match = re.search(rf"([ABC])\.\s*{re.escape(label)}", question or "")
+    return match.group(1) if match else None
 
 
 def parse_answer(text: str):
