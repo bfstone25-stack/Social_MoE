@@ -193,3 +193,21 @@ observer's knowledge into an inner agent. The 102 v3 items, gold labels,
 answer-letter balance, generation budget, model and answer-first protocol
 remain unchanged. This is a single new arm; existing baseline rows are not
 regenerated or selected.
+
+## 2026-07-30 — pre-registration for modular B/S/T v3.2 arm
+
+v3.1 completed 102/102 and passed validation, but prompt-only structuring did
+not fix deception: it retained the exact 0/10, 10/10, 0/10 subtype pattern.
+Raw responses often explicitly wrote `B=S=T` and still selected the
+honest-stale option, demonstrating a contradiction between extracted state and
+the answer produced in the same generation.
+
+The v3.2 intervention is fixed before outcomes: on deception items only, one
+LLM call may emit a strict `B/S/T` state record with at most 256 completion
+tokens. A deterministic decision gate then applies the task-independent
+definition (`S != B` lie; `S == B == T` honest-correct; `S == B != T`
+honest-stale) and maps that semantic class to the shuffled option text. The
+gate may not read `answer`, `deception_mode`, or gold rationale. ToM and norm
+prompts remain the v3.1 structured prompts. Every row records call count,
+parsed state and gate status. The benchmark item hash, model and seeds remain
+unchanged.
