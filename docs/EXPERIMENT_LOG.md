@@ -252,6 +252,31 @@ confusions are diagnostics. ToM and norm are guardrails, not a basis for
 selecting or revising the arm. This is an eval-only mechanism test, not a
 paper-level reproduction.
 
+## 2026-07-30 — pre-registration for observation-ledger v3.8 arm
+
+The frozen three-seed v3.7 arm completed 306/306 valid records. Relative to
+v3.6, pooled deception changed from 77/90 to 79/90, but the intervention
+created a subtype tradeoff: intentional-lie improved from 21/30 to 30/30,
+while honest-stale fell from 26/30 to 21/30 and honest-correct from 30/30 to
+28/30. The 11 remaining errors show that merely hiding the assertion does not
+reliably update speaker belief from observation history.
+
+Before observing v3.8 outputs, its mechanism is fixed. For deception items,
+the B path receives only the pre-assertion story and extracts a chronological
+ledger containing the initial location and each real movement with a Boolean
+indicating whether the speaker directly observed or explicitly learned it.
+A deterministic updater starts at the initial location and changes belief
+only on observed events. S and T remain the existing independent extractors,
+and the normalized deterministic B/S/T gate is unchanged. The ledger path may
+not read the question, answer, deception subtype, rationale, option labels, or
+the later assertion content.
+
+Evaluation uses previously uninspected generator seeds 269, 307, and 349 with
+the same 102-item, subtype-balanced, answer-balanced suite. Primary endpoints
+are pooled deception and all three subtype accuracies; ToM and norm remain
+guardrails. All seeds are retained regardless of outcome. This is one frozen
+multi-seed mechanism test, not an adaptive per-item repair.
+
 ## 2026-07-30 — pre-registration for frozen multi-seed v3.6 confirmation
 
 The seed-109 paired control isolated the normalized-state effect: the frozen

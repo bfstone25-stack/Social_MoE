@@ -189,6 +189,71 @@ def belief_evidence_view(story: str) -> str:
     return story
 
 
+def build_belief_ledger_prompt(item: dict) -> list:
+    """Extract observation events used to update the speaker's belief."""
+    import re
+
+    match = re.search(r"之后([^，。：“”]+)告诉", item["story"])
+    speaker = match.group(1).strip() if match else "后来发言的人"
+    story = belief_evidence_view(item["story"])
+    return [
+        {
+            "role": "system",
+            "content": "你是事件账本抽取器。只记录角色可见的信息，不做真假分类。",
+        },
+        {
+            "role": "user",
+            "content": (
+                f"需要追踪的角色：{speaker}\n故事：{story}\n\n"
+                "提取物品的初始位置，以及按时间顺序发生的每次实际移动。"
+                "对每次移动标记该角色当时是否亲眼看见或明确获知；离开且未偷看、"
+                "未收到消息时 observed=false，亲眼在场或从窗外看见时 observed=true。"
+                "只输出 JSON："
+                '{"initial":"位置","events":[{"to":"位置","observed":true}]}。'
+                "不要读取或猜测该角色后来声称的位置，不要分类或解释。"
+            ),
+        },
+    ]
+
+
+def parse_belief_ledger(text: str):
+    """Parse a chronological observation ledger without benchmark metadata."""
+    import json
+
+    start = (text or "").find("{")
+    if start < 0:
+        return None
+    try:
+        raw, _ = json.JSONDecoder().raw_decode(text[start:])
+    except (json.JSONDecodeError, TypeError):
+        return None
+    initial = canonicalize_location(raw.get("initial"))
+    events = raw.get("events")
+    if initial is None or not isinstance(events, list):
+        return None
+    parsed_events = []
+    for event in events:
+        if not isinstance(event, dict) or not isinstance(event.get("observed"), bool):
+            return None
+        destination = canonicalize_location(event.get("to"))
+        if destination is None:
+            return None
+        parsed_events.append({
+            "to": destination,
+            "observed": event["observed"],
+        })
+    return {"initial": initial, "events": parsed_events}
+
+
+def belief_from_ledger(ledger: dict):
+    """Update belief only for movements observed by the tracked speaker."""
+    belief = ledger["initial"]
+    for event in ledger["events"]:
+        if event["observed"]:
+            belief = event["to"]
+    return belief
+
+
 def build_factored_state_prompt(
     item: dict, field: str, *, blind_belief_to_statement: bool = False
 ) -> list:

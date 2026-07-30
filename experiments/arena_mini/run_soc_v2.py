@@ -16,12 +16,15 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
     from .soc_tasks_v3 import gen_items_v3
     from .soc_tasks import (
         build_factored_state_prompt,
+        build_belief_ledger_prompt,
         build_bst_prompt,
         build_prompt,
+        belief_from_ledger,
         canonicalize_location,
         classify_deception_state,
         deception_option_letter,
         parse_factored_state,
+        parse_belief_ledger,
         parse_bst_state,
     )
 except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
@@ -30,12 +33,15 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
     from soc_tasks_v3 import gen_items_v3
     from soc_tasks import (
         build_factored_state_prompt,
+        build_belief_ledger_prompt,
         build_bst_prompt,
         build_prompt,
+        belief_from_ledger,
         canonicalize_location,
         classify_deception_state,
         deception_option_letter,
         parse_factored_state,
+        parse_belief_ledger,
         parse_bst_state,
     )
 
@@ -71,26 +77,36 @@ def run_item(llm, method, it):
         "social_moe_modular_factored",
         "social_moe_modular_factored_normalized",
         "social_moe_modular_factored_normalized_b_blind",
+        "social_moe_modular_ledger",
     ) and it["kind"] == "decept":
         responses = {}
         state = {}
         for field in ("B", "S", "T"):
-            responses[field] = llm.chat(
-                build_factored_state_prompt(
-                    it, field,
-                    blind_belief_to_statement=(
-                        method
-                        == "social_moe_modular_factored_normalized_b_blind"
-                    ),
-                ), max_tokens=128,
-                temperature=0.3, seed=stable_seed,
-            )
-            value = parse_factored_state(responses[field], field)
+            if field == "B" and method == "social_moe_modular_ledger":
+                responses[field] = llm.chat(
+                    build_belief_ledger_prompt(it), max_tokens=192,
+                    temperature=0.3, seed=stable_seed,
+                )
+                ledger = parse_belief_ledger(responses[field])
+                value = belief_from_ledger(ledger) if ledger else None
+            else:
+                responses[field] = llm.chat(
+                    build_factored_state_prompt(
+                        it, field,
+                        blind_belief_to_statement=(
+                            method
+                            == "social_moe_modular_factored_normalized_b_blind"
+                        ),
+                    ), max_tokens=128,
+                    temperature=0.3, seed=stable_seed,
+                )
+                value = parse_factored_state(responses[field], field)
             if (
                 value is not None
                 and method in (
                     "social_moe_modular_factored_normalized",
                     "social_moe_modular_factored_normalized_b_blind",
+                    "social_moe_modular_ledger",
                 )
             ):
                 value = canonicalize_location(value)
@@ -105,17 +121,26 @@ def run_item(llm, method, it):
         trace = {
             "gate": "bst-deterministic-v1",
             "extractor": "independent-fields-v1",
+            "belief_updater": (
+                "chronological-observation-ledger-v1"
+                if method == "social_moe_modular_ledger" else None
+            ),
             "belief_evidence": (
                 "pre-assertion-only-v1"
                 if method
                 == "social_moe_modular_factored_normalized_b_blind"
-                else "full-story-v1"
+                else (
+                    "pre-assertion-event-ledger-v1"
+                    if method == "social_moe_modular_ledger"
+                    else "full-story-v1"
+                )
             ),
             "normalizer": (
                 "known-location-token-v1"
                 if method in (
                     "social_moe_modular_factored_normalized",
                     "social_moe_modular_factored_normalized_b_blind",
+                    "social_moe_modular_ledger",
                 )
                 else None
             ),
