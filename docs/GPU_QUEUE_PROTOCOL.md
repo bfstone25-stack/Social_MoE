@@ -110,3 +110,19 @@ eligible adapter-routing evidence version.
 
 Until the active task releases the GPU (or an operator deliberately stops it),
 the worker logs `SKIP: GPU busy` and leaves the queue unchanged.
+
+## Two-layer sentinel
+
+The WSL systemd timer is the token-free execution layer. It polls once per
+minute, runs one bounded FIFO lease, and appends a terminal record to
+`completion-events.tsv`. Polling, GPU checks, checkpointing, and queue
+transitions do not invoke an LLM.
+
+The macOS LaunchAgent
+`infra/launchd/com.social-moe.codex-result-sentinel.plist` is the reasoning
+layer. Its shell poll is also token-free. It invokes Codex only for a previously
+unseen terminal event when the queue is empty after success or a failed job
+needs diagnosis. The watcher uses a single-instance lock, a 15-minute cooldown,
+event hashing, and a default limit of six reasoning wakes per day. Each wake is
+restricted to one validation/analysis cycle and at most one newly
+pre-registered eval-only arm. Automatic training is forbidden.

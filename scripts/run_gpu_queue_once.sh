@@ -15,6 +15,7 @@ else
 fi
 QUEUE_FILE="${GPU_QUEUE_FILE:-$DEFAULT_QUEUE_DIR/queue.txt}"
 LOG_FILE="${GPU_QUEUE_LOG:-$DEFAULT_QUEUE_DIR/queue.log}"
+EVENT_FILE="${GPU_QUEUE_EVENT_FILE:-$DEFAULT_QUEUE_DIR/completion-events.tsv}"
 DEFAULT_LEASE_MINUTES="${GPU_DEFAULT_LEASE_MINUTES:-45}"
 BUSY_UTILIZATION="${GPU_BUSY_UTILIZATION:-15}"
 BUSY_MEMORY_MB="${GPU_BUSY_MEMORY_MB:-1500}"
@@ -26,14 +27,24 @@ GPU_IDLE_SERVICE="${GPU_IDLE_SERVICE:-}"
 GPU_IDLE_SERVICE_TIMEOUT_SECONDS="${GPU_IDLE_SERVICE_TIMEOUT_SECONDS:-60}"
 IDLE_SERVICE_STOPPED=0
 
-mkdir -p "$(dirname "$QUEUE_FILE")" "$(dirname "$LOG_FILE")"
-touch "$QUEUE_FILE" "$LOG_FILE"
+mkdir -p "$(dirname "$QUEUE_FILE")" "$(dirname "$LOG_FILE")" "$(dirname "$EVENT_FILE")"
+touch "$QUEUE_FILE" "$LOG_FILE" "$EVENT_FILE"
 if ! command -v flock >/dev/null; then
   echo "flock is required (run this on the Linux GPU host)" >&2
   exit 3
 fi
 
 log() { printf '%s %s\n' "$(date --iso-8601=seconds)" "$*" >> "$LOG_FILE"; }
+
+emit_event() {
+  local state="$1"
+  local status="$2"
+  local command_b64
+  command_b64="$(printf '%s' "$COMMAND" | base64 -w 0)"
+  printf '%s\t%s\t%s\t%s\n' \
+    "$(date --iso-8601=seconds)" "$state" "$status" "$command_b64" \
+    >> "$EVENT_FILE"
+}
 
 queue_lock() { flock 9; }
 
@@ -145,13 +156,16 @@ set -e
     tail -n +2 "$QUEUE_FILE" > "${QUEUE_FILE}.next"
     mv "${QUEUE_FILE}.next" "$QUEUE_FILE"
     log "DONE: dequeued"
+    emit_event "DONE" "$STATUS"
   elif [ "$STATUS" -eq 124 ]; then
     tail -n +2 "$QUEUE_FILE" > "${QUEUE_FILE}.next"
     printf '%s\n' "$JOB" >> "${QUEUE_FILE}.next"
     mv "${QUEUE_FILE}.next" "$QUEUE_FILE"
     log "LEASE-EXPIRED: rotated to queue tail"
+    emit_event "LEASE_EXPIRED" "$STATUS"
   else
     log "FAILED: exit=${STATUS}; kept at queue head"
+    emit_event "FAILED" "$STATUS"
   fi
 } 9>>"${QUEUE_FILE}.lock"
 
