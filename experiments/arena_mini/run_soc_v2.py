@@ -14,6 +14,7 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
     from .backbone import LLM
     from .soc_tasks_v2 import gen_items_v2, parse_answer_v2
     from .soc_tasks_v3 import gen_items_v3
+    from .soc_tasks_v4 import gen_items_v4
     from .soc_tasks import (
         build_factored_state_prompt,
         build_belief_ledger_prompt,
@@ -33,6 +34,7 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
     from backbone import LLM
     from soc_tasks_v2 import gen_items_v2, parse_answer_v2
     from soc_tasks_v3 import gen_items_v3
+    from soc_tasks_v4 import gen_items_v4
     from soc_tasks import (
         build_factored_state_prompt,
         build_belief_ledger_prompt,
@@ -245,7 +247,12 @@ def main():
     llm = LLM(cache_path=CACHE_PATH)
     os.makedirs("results", exist_ok=True)
 
-    if TASK_SUITE == "v3":
+    if TASK_SUITE == "v4":
+        generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 701
+        n_moves = None
+        items = gen_items_v4(seed=generator_seed)
+        print("[suite] frozen external-validity v4", flush=True)
+    elif TASK_SUITE == "v3":
         generator_seed = int(GENERATOR_SEED) if GENERATOR_SEED is not None else 31
         n_moves = None
         items = gen_items_v3(seed=generator_seed)
