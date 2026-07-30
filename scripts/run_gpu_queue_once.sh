@@ -19,6 +19,10 @@ EVENT_FILE="${GPU_QUEUE_EVENT_FILE:-$DEFAULT_QUEUE_DIR/completion-events.tsv}"
 DEFAULT_LEASE_MINUTES="${GPU_DEFAULT_LEASE_MINUTES:-45}"
 BUSY_UTILIZATION="${GPU_BUSY_UTILIZATION:-15}"
 BUSY_MEMORY_MB="${GPU_BUSY_MEMORY_MB:-1500}"
+# Optional command-line pattern for a user-authorized idle resident such as
+# ComfyUI. It is ignored only while aggregate utilization and memory remain
+# below the busy thresholds; every other compute PID still blocks the lease.
+IGNORED_IDLE_PROCESS_PATTERN="${GPU_IGNORED_IDLE_PROCESS_PATTERN:-}"
 CLAIM_FILE="${QUEUE_FILE}.claim"
 # Optional, WSL-only low-priority inference service.  It is stopped only when
 # a queue entry has successfully claimed the lease, and restarted in cleanup.
@@ -69,7 +73,7 @@ gpu_is_busy() {
   fi
   [ "$GPU_UTIL" -gt "$BUSY_UTILIZATION" ] \
     || [ "$GPU_MEM" -gt "$BUSY_MEMORY_MB" ] \
-    || gpu_has_compute_process
+    || gpu_has_blocking_compute_process
 }
 
 gpu_has_compute_process() {
@@ -79,6 +83,22 @@ gpu_has_compute_process() {
   # service was stopped.
   nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits 2>/dev/null \
     | awk '/^[[:space:]]*[1-9][0-9]*[[:space:]]*$/ { found=1 } END { exit !found }'
+}
+
+gpu_has_blocking_compute_process() {
+  local pid cmdline
+  while read -r pid; do
+    pid="${pid//[!0-9]/}"
+    [ -n "$pid" ] || continue
+    cmdline="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
+    if [ -n "$IGNORED_IDLE_PROCESS_PATTERN" ] \
+      && [[ "$cmdline" == *"$IGNORED_IDLE_PROCESS_PATTERN"* ]]; then
+      continue
+    fi
+    return 0
+  done < <(nvidia-smi --query-compute-apps=pid \
+    --format=csv,noheader,nounits 2>/dev/null)
+  return 1
 }
 
 if ! command -v nvidia-smi >/dev/null; then

@@ -12,4 +12,5 @@ Environment=GPU_QUEUE_LOG=/root/projects/apps-suite/ops/queue.log
 Environment=GPU_DEFAULT_LEASE_MINUTES=45
 Environment=GPU_IDLE_SERVICE=win-llm
 Environment=GPU_IDLE_SERVICE_TIMEOUT_SECONDS=60
+Environment=GPU_IGNORED_IDLE_PROCESS_PATTERN=/root/ComfyUI/.venv/bin/python
 ExecStart=/root/projects/Social_MoE-dev/scripts/run_gpu_queue_once.sh
