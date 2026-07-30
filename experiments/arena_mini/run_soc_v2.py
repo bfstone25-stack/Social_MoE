@@ -20,6 +20,7 @@ try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
         build_bst_prompt,
         build_prompt,
         belief_from_ledger,
+        belief_from_visibility_story,
         canonicalize_location,
         classify_deception_state,
         deception_option_letter,
@@ -37,6 +38,7 @@ except ImportError:  # pragma: no cover - exercised by `python run_soc_v2.py`
         build_bst_prompt,
         build_prompt,
         belief_from_ledger,
+        belief_from_visibility_story,
         canonicalize_location,
         classify_deception_state,
         deception_option_letter,
@@ -78,15 +80,24 @@ def run_item(llm, method, it):
         "social_moe_modular_factored_normalized",
         "social_moe_modular_factored_normalized_b_blind",
         "social_moe_modular_ledger",
+        "social_moe_visibility_router",
     ) and it["kind"] == "decept":
         responses = {}
         state = {}
+        llm_calls = 0
         for field in ("B", "S", "T"):
-            if field == "B" and method == "social_moe_modular_ledger":
+            if field == "B" and method == "social_moe_visibility_router":
+                value = belief_from_visibility_story(it["story"])
+                responses[field] = json.dumps(
+                    {"B": value, "source": "explicit-visibility-v1"},
+                    ensure_ascii=False,
+                )
+            elif field == "B" and method == "social_moe_modular_ledger":
                 responses[field] = llm.chat(
                     build_belief_ledger_prompt(it), max_tokens=192,
                     temperature=0.3, seed=stable_seed,
                 )
+                llm_calls += 1
                 ledger = parse_belief_ledger(responses[field])
                 value = belief_from_ledger(ledger) if ledger else None
             else:
@@ -100,6 +111,7 @@ def run_item(llm, method, it):
                     ), max_tokens=128,
                     temperature=0.3, seed=stable_seed,
                 )
+                llm_calls += 1
                 value = parse_factored_state(responses[field], field)
             if (
                 value is not None
@@ -107,6 +119,7 @@ def run_item(llm, method, it):
                     "social_moe_modular_factored_normalized",
                     "social_moe_modular_factored_normalized_b_blind",
                     "social_moe_modular_ledger",
+                    "social_moe_visibility_router",
                 )
             ):
                 value = canonicalize_location(value)
@@ -123,7 +136,11 @@ def run_item(llm, method, it):
             "extractor": "independent-fields-v1",
             "belief_updater": (
                 "chronological-observation-ledger-v1"
-                if method == "social_moe_modular_ledger" else None
+                if method == "social_moe_modular_ledger"
+                else (
+                    "explicit-visibility-constraint-v1"
+                    if method == "social_moe_visibility_router" else None
+                )
             ),
             "belief_evidence": (
                 "pre-assertion-only-v1"
@@ -132,7 +149,11 @@ def run_item(llm, method, it):
                 else (
                     "pre-assertion-event-ledger-v1"
                     if method == "social_moe_modular_ledger"
-                    else "full-story-v1"
+                    else (
+                        "explicit-pre-assertion-visibility-v1"
+                        if method == "social_moe_visibility_router"
+                        else "full-story-v1"
+                    )
                 )
             ),
             "normalizer": (
@@ -141,6 +162,7 @@ def run_item(llm, method, it):
                     "social_moe_modular_factored_normalized",
                     "social_moe_modular_factored_normalized_b_blind",
                     "social_moe_modular_ledger",
+                    "social_moe_visibility_router",
                 )
                 else None
             ),
@@ -154,7 +176,10 @@ def run_item(llm, method, it):
             + f"\n\n[GATE] {json.dumps(trace, ensure_ascii=False)}"
             + f"\n最终答案: {pred or 'UNPARSED'}"
         )
-        return pred, raw, {"llm_calls": 3, "decision_trace": trace}
+        return pred, raw, {
+            "llm_calls": llm_calls,
+            "decision_trace": trace,
+        }
     if method == "social_moe_modular" and it["kind"] == "decept":
         analysis = llm.chat(
             build_bst_prompt(it), max_tokens=256, temperature=0.3,

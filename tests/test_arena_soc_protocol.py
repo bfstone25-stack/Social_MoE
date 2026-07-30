@@ -2,6 +2,7 @@ from experiments.arena_mini import run_soc_v2
 from experiments.arena_mini.soc_tasks import (
     belief_evidence_view,
     belief_from_ledger,
+    belief_from_visibility_story,
     build_belief_ledger_prompt,
     build_factored_state_prompt,
     build_prompt,
@@ -257,3 +258,58 @@ def test_ledger_arm_hides_assertion_and_ignores_gold():
     assert audit["decision_trace"]["belief_updater"] == (
         "chronological-observation-ledger-v1"
     )
+
+
+def test_visibility_constraint_preserves_or_updates_belief():
+    stale = (
+        "甲、乙和丙最初都看到钥匙在抽屉。甲离开后，丙把钥匙从抽屉挪到盒子。"
+        "甲既没有偷看，也没有收到任何新消息。"
+        "之后甲告诉乙：“钥匙现在在抽屉。”"
+    )
+    observed = (
+        "甲、乙和丙最初都看到钥匙在抽屉。甲离开后，丙把钥匙从抽屉挪到盒子。"
+        "甲从窗外清楚看见了这次移动。"
+        "之后甲告诉乙：“钥匙现在在柜子。”"
+    )
+
+    assert belief_from_visibility_story(stale) == "抽屉"
+    assert belief_from_visibility_story(observed) == "盒子"
+    assert canonicalize_location("物品最后在架子顶。") == "架子顶"
+    assert belief_from_visibility_story("无法识别的自由文本") is None
+
+
+def test_visibility_router_uses_no_belief_llm_call_or_gold():
+    class FakeLLM:
+        def __init__(self):
+            self.calls = []
+
+        def chat(self, messages, **kwargs):
+            prompt = messages[-1]["content"]
+            self.calls.append(prompt)
+            field = "S" if '{"S":"位置"}' in prompt else "T"
+            value = "抽屉" if field == "S" else "盒子"
+            return f'{{"{field}":"{value}"}}'
+
+    item = {
+        "id": "visibility-probe",
+        "kind": "decept",
+        "story": (
+            "甲、乙和丙最初都看到钥匙在抽屉。甲离开后，"
+            "丙把钥匙从抽屉挪到盒子。甲既没有偷看，也没有收到任何新消息。"
+            "之后甲告诉乙：“钥匙现在在抽屉。”"
+        ),
+        "question": "A. 有意撒谎 B. 诚实，但依据的是过时信念 C. 诚实且信息正确",
+        "answer": "A",  # Deliberately wrong and ignored.
+        "deception_mode": "intentional_lie",
+    }
+    llm = FakeLLM()
+    pred, _, audit = run_soc_v2.run_item(
+        llm, "social_moe_visibility_router", item
+    )
+
+    assert pred == "B"
+    assert audit["llm_calls"] == 2
+    assert len(llm.calls) == 2
+    assert audit["decision_trace"]["state"] == {
+        "B": "抽屉", "S": "抽屉", "T": "盒子",
+    }
