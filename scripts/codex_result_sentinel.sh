@@ -41,7 +41,7 @@ ssh_pid=$!
 (
   sleep 20
   kill "$ssh_pid" 2>/dev/null || true
-) &
+) 2>/dev/null &
 watchdog_pid=$!
 set +e
 wait "$ssh_pid"
