@@ -120,6 +120,10 @@ def validate_soc(rows, manifest):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--eng",
+        help="common-backbone or expert ENG JSONL artifact",
+    )
     parser.add_argument("--expert")
     parser.add_argument("--expert-manifest",
                         help="required provenance manifest; defaults to <expert>.manifest.txt")
@@ -127,11 +131,14 @@ def main():
     parser.add_argument("--manifest")
     args = parser.parse_args()
     errors = []
-    if args.expert:
-        expert_rows = load_jsonl(args.expert)
+    if args.eng and args.expert:
+        parser.error("use only one of --eng and --expert")
+    eng_path = args.eng or args.expert
+    if eng_path:
+        expert_rows = load_jsonl(eng_path)
         errors.extend(validate_expert(expert_rows))
         if args.expert_manifest or requires_expert_manifest(expert_rows):
-            manifest_path = args.expert_manifest or f"{args.expert}.manifest.txt"
+            manifest_path = args.expert_manifest or f"{eng_path}.manifest.txt"
             errors.extend(validate_expert_manifest(manifest_path))
     if args.soc:
         if not args.manifest:

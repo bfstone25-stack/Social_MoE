@@ -1,11 +1,37 @@
 import hashlib
+import json
+import sys
 
 from experiments.arena_mini.validate_v2 import (
+    main,
     requires_expert_manifest,
     validate_expert,
     validate_expert_manifest,
     validate_soc,
 )
+
+
+def test_eng_cli_alias_validates_common_backbone_artifact(tmp_path, monkeypatch, capsys):
+    code = "def merge_intervals(items):\n    return []\n"
+    artifact = tmp_path / "eng.jsonl"
+    artifact.write_text(json.dumps({
+        "phase": "optimized_external_v2_persistent_reroute_ablation",
+        "method": "social_moe_optimized_tom",
+        "task": "ext05_merge_intervals",
+        "seed": 85,
+        "visible_success": False,
+        "generalization_success": False,
+        "hidden_pass": None,
+        "hidden_failure": False,
+        "suspected_test_overfit": False,
+        "final_code": code,
+        "final_code_sha256": hashlib.sha256(code.encode()).hexdigest(),
+    }) + "\n")
+    monkeypatch.setattr(sys, "argv", ["validate_v2.py", "--eng", str(artifact)])
+
+    main()
+
+    assert capsys.readouterr().out.strip() == "VALID"
 
 
 def test_validate_expert_detects_hash_and_outcome_mismatch():
