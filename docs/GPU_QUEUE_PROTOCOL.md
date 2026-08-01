@@ -15,7 +15,9 @@ long-lived process.
 3. A lease expiry rotates the job to the queue tail. Arena JSONL records and
    `*.stage.done` files make this safe: the next lease resumes unfinished work.
 4. Only an exit code of zero dequeues a job. Other failures remain at the head
-   for inspection; they must not be silently discarded.
+   for inspection and create a failed-head hold; the minute timer does not
+   relaunch the unchanged command. Editing or removing that head clears the
+   stale hold on the next poll. Failures must not be silently discarded.
 5. This round is eval-only. `arena_night_v2.sh` does not train unless
    `RUN_EXPERT_TRAINING=1` is explicitly supplied.
 

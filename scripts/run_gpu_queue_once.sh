@@ -24,6 +24,10 @@ BUSY_MEMORY_MB="${GPU_BUSY_MEMORY_MB:-1500}"
 # below the busy thresholds; every other compute PID still blocks the lease.
 IGNORED_IDLE_PROCESS_PATTERN="${GPU_IGNORED_IDLE_PROCESS_PATTERN:-}"
 CLAIM_FILE="${QUEUE_FILE}.claim"
+# A non-timeout failure is retained at the FIFO head for inspection.  Record
+# that exact head so the minute timer does not blindly relaunch it forever.
+# Editing/removing the head automatically clears the hold on the next poll.
+FAILED_HEAD_FILE="${QUEUE_FILE}.failed-head"
 # Optional, WSL-only low-priority inference service.  It is stopped only when
 # a queue entry has successfully claimed the lease, and restarted in cleanup.
 # Any other busy GPU state remains non-preemptible.
@@ -119,6 +123,12 @@ JOB=""
   fi
   rm -f "$CLAIM_FILE"  # stale claim from a terminated worker
   JOB="$(head -n 1 "$QUEUE_FILE")"
+  FAILED_JOB="$(head -n 1 "$FAILED_HEAD_FILE" 2>/dev/null || true)"
+  if [ -n "$FAILED_JOB" ] && [ "$FAILED_JOB" = "$JOB" ]; then
+    log "SKIP: failed queue head held for inspection"
+    exit 0
+  fi
+  rm -f "$FAILED_HEAD_FILE"  # stale hold after an operator changed the head
   printf '%s\t%s\n' "$$" "$(date --iso-8601=seconds)" > "$CLAIM_FILE"
 } 9>>"${QUEUE_FILE}.lock"
 
@@ -180,12 +190,15 @@ set -e
     log "DONE: dequeued"
     emit_event "DONE" "$STATUS"
   elif [ "$STATUS" -eq 124 ]; then
+    rm -f "$FAILED_HEAD_FILE"
     tail -n +2 "$QUEUE_FILE" > "${QUEUE_FILE}.next"
     printf '%s\n' "$JOB" >> "${QUEUE_FILE}.next"
     mv "${QUEUE_FILE}.next" "$QUEUE_FILE"
     log "LEASE-EXPIRED: rotated to queue tail"
     emit_event "LEASE_EXPIRED" "$STATUS"
   else
+    printf '%s\n' "$JOB" > "${FAILED_HEAD_FILE}.next"
+    mv "${FAILED_HEAD_FILE}.next" "$FAILED_HEAD_FILE"
     log "FAILED: exit=${STATUS}; kept at queue head"
     emit_event "FAILED" "$STATUS"
   fi
