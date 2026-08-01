@@ -1334,3 +1334,29 @@ to either control, do not claim belief-specific recovery; report task/failure
 subtypes and stop this mechanism on the inspected V2 suite. Transport/server
 failures invalidate affected rows and license only infrastructure repair and
 resume, not a scientific branch.
+
+### V2 persistent rerouting gate passed; frozen replication (2026-08-02)
+
+The seeds 83/84 artifact completed 24/24 and passed the fail-closed ENG audit:
+all episode keys are unique, code hashes and hidden-outcome fields are
+consistent, no transport/server error is present, and every row records the
+round-1 persistent implementation-actor loss. Optimized ToM scored 6/8 while
+optimized no-ToM scored 0/8, with six paired ToM-only wins and no losses.
+Optimized static failover also scored 6/8, with zero paired discordance versus
+ToM. The two pre-registered quality gates therefore pass. ToM and static each
+used 257.125 mean communication tokens, so the secondary efficiency gate is
+neutral and no efficiency advantage is claimed on this arm.
+
+Before replication output, freeze seeds 85/86 on the unchanged
+`EXTERNAL_TASKS_V2` tasks, persistent failure schedule, model, prompts,
+methods, parser, hidden tests, and success criteria. Run the same three arms
+under `optimized_external_v2_persistent_reroute_ablation` into a new artifact.
+Require 24 unique rows, zero transport errors, valid audit hashes/outcomes,
+and `first_drop_round == 1` throughout. Replication success requires ToM to
+have more paired hidden-success wins than losses versus no-ToM and no paired
+hidden-success deficit versus static failover. Communication remains a
+secondary endpoint and must be reported without conditioning the quality
+decision. If either quality gate fails, stop this mechanism on V2 and report
+seed/task failure subtypes; if both pass, report belief-driven rerouting as a
+replicated recovery mechanism only for the tested persistent-loss scope, not
+as a clean-condition or paper-level claim.
