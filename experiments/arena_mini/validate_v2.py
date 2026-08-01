@@ -6,9 +6,11 @@ import os
 
 try:
     from .eng_tasks import TASKS
+    from .external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2
     from .methods import cng_violates
 except ImportError:  # pragma: no cover - direct script use on WSL
     from eng_tasks import TASKS
+    from external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2
     from methods import cng_violates
 
 
@@ -19,7 +21,7 @@ def load_jsonl(path):
 
 def validate_expert(rows):
     errors, seen = [], set()
-    task_by_id = {task["id"]: task for task in TASKS}
+    task_by_id = {task["id"]: task for task in [*TASKS, *EXTERNAL_TASKS, *EXTERNAL_TASKS_V2]}
     for index, row in enumerate(rows, 1):
         if "error" in row:
             continue
@@ -44,9 +46,12 @@ def validate_expert(rows):
         expected_hidden_failure = bool(row["visible_success"] and row["hidden_pass"] is False)
         if bool(row["hidden_failure"]) != expected_hidden_failure:
             errors.append(f"row {index}: inconsistent hidden_failure")
-        task = task_by_id.get(row["task"])
+        task_id = row["task"]
+        task = task_by_id.get(task_id)
+        if task is None and task_id.endswith("_wording"):
+            task = task_by_id.get(task_id.removesuffix("_wording"))
         if task is None:
-            errors.append(f"row {index}: unknown task {row['task']}")
+            errors.append(f"row {index}: unknown task {task_id}")
         else:
             expected_overfit = bool(expected_hidden_failure and cng_violates(code, task))
             if bool(row["suspected_test_overfit"]) != expected_overfit:

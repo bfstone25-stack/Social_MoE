@@ -19,6 +19,19 @@ def test_validate_expert_detects_hash_and_outcome_mismatch():
     assert any("sha256" in error for error in errors)
 
 
+def test_validate_expert_accepts_registered_wording_variant():
+    code = "def rle_encode(s):\n    return ''\n"
+    row = {
+        "phase": "decbus_wording", "method": "social_moe_decbus",
+        "task": "eng01_rle_wording", "seed": 9,
+        "visible_success": False, "generalization_success": False,
+        "hidden_pass": None, "hidden_failure": False,
+        "suspected_test_overfit": False, "final_code": code,
+        "final_code_sha256": hashlib.sha256(code.encode()).hexdigest(),
+    }
+    assert validate_expert([row]) == []
+
+
 def test_validate_soc_checks_manifest_hash_and_record_alignment():
     items = [{"id": "x", "kind": "norm", "answer": "A"}]
     manifest = {"items": items, "items_sha256": hashlib.sha256(

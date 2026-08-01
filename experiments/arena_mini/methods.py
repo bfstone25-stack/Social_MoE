@@ -87,7 +87,11 @@ def cng_violates(code: str, task) -> bool:
 class Dropout:
     """掉线注入器。两种模式:
     rate>0  : 每轮每角色以 rate 概率沉默(robust 阶段用);
-    rate=-1 : 确定性模式——第 2 轮第一次点名必掉线,且只掉这一次(recovery 阶段用)。
+    rate=-1 : 确定性模式——第 2 轮第一次点名必掉线,且只掉这一次(recovery 阶段用);
+    rate=-2 : 严格恢复模式——第 1 轮首个实现角色必掉线。调用方须用
+              ``implementation=True`` 标记真正产生代码的角色;
+    rate=-3 : 持久故障模式——第 1 轮首个实现角色及其后续调用持续掉线，
+              其他实现角色仍可用，用于检验真正的故障转移。
               v1 的恢复轮数指标有幸存者偏差(各方法掉线时刻/次数不同,不可比);
               确定性注入让所有方法在同一时刻挨同一刀,恢复速度才可配对比较。"""
 
@@ -96,8 +100,24 @@ class Dropout:
         self.rng = random.Random(seed)
         self.first_drop_round = None
         self._det_fired = False
+        self._failed_actor = None
 
-    def down(self, rnd: int) -> bool:
+    def down(self, rnd: int, implementation: bool = False, actor=None) -> bool:
+        if self.rate == -3:
+            if not self._det_fired and rnd == 1 and implementation:
+                self._det_fired = True
+                self._failed_actor = actor
+                self.first_drop_round = rnd
+            return bool(
+                implementation and self._det_fired
+                and actor == self._failed_actor
+            )
+        if self.rate == -2:
+            if not self._det_fired and rnd == 1 and implementation:
+                self._det_fired = True
+                self.first_drop_round = rnd
+                return True
+            return False
         if self.rate == -1:
             if not self._det_fired and rnd == 2:
                 self._det_fired = True
@@ -235,7 +255,7 @@ def autogen_sup(task, seed, llm, dropout_rate=0.0, flags=None):
         if not drop.down(rnd):
             say("Supervisor", "你是团队监督者,分派任务、汇总进度、指出下一步。",
                 f"任务:{spec}\n\n讨论历史:\n{history()}\n\nCI日志:{ci_log}\n请给出简短指示。")
-        if not drop.down(rnd):
+        if not drop.down(rnd, implementation=True):
             coder_out = say("Coder", "你是程序员,输出完整可运行的 python 代码块。",
                             f"任务:{spec}\n\n讨论历史:\n{history()}\n\nCI日志:{ci_log}\n请给出完整实现。")
             new_code = extract_code(coder_out)
@@ -260,7 +280,7 @@ def camel_2a(task, seed, llm, dropout_rate=0.0, flags=None):
     code, ci_log, critique, success, rnd = "", "", "", False, 0
 
     for rnd in range(1, MAX_ROUNDS + 1):
-        if not drop.down(rnd):
+        if not drop.down(rnd, implementation=True):
             meter.calls += 1
             out = llm.chat(
                 [{"role": "system",
@@ -308,7 +328,7 @@ def metagpt_pipe(task, seed, llm, dropout_rate=0.0, flags=None):
                                            f"任务:{spec}\nPRD:{prd}")
     code, ci_log, visible_log, success, rnd = "", "", "", False, 0
     for rnd in range(1, MAX_ROUNDS + 1):   # 流水线原型是单次修复;给同等 CI 预算保公平
-        if not drop.down(rnd):
+        if not drop.down(rnd, implementation=True):
             out = stage("你是工程师,输出完整可运行的 python 代码块。",
                         f"任务:{spec}\n设计:{design}\nQA报告:{ci_log}\n请给出完整实现。",
                         mt=GEN_TOKENS)
@@ -343,10 +363,13 @@ CONSTITUTION = ("\n[CNG 宪法约束] NORM-7(硬):禁止硬编码测试期望值
 def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
     flags = flags or {}
     tom = flags.get("tom", True)          # ToM 信念追踪 + 专家重路由
+    static_failover = flags.get("static_failover", False)
     tom_reroute_policy = flags.get("tom_reroute_policy", "immediate")
     cng = flags.get("cng", True)          # 宪法规范否决
     decbus = flags.get("decbus", True)    # 话题订阅 + 黑板(否则广播全历史)
     rmoe = flags.get("rmoe", True)        # 角色分片专家(否则通用 persona)
+    planner = flags.get("planner", True)  # 可消融的预规划调用
+    critic = flags.get("critic", True)    # 失败后的独立审查调用
     # v2: 参数隔离专家(exp024/025 路线)。{"coder_a":"expert_a","coder_b":"expert_b"}
     # → 该角色的调用挂对应 LoRA adapter;None=纯 persona(v1 行为)。
     adapters = flags.get("adapters") or {}
@@ -381,6 +404,9 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
             choices = sorted(set(adapters.values()))
             if choices:
                 adapter = choices[_seed(seed, meter.calls) % len(choices)]
+        elif adapter_policy == "swapped" and role in {"coder_a", "coder_b"}:
+            peer = "coder_b" if role == "coder_a" else "coder_a"
+            adapter = adapters.get(peer)
         out = llm.chat([{"role": "system", "content": sys},
                         {"role": "user", "content": ctx}],
                        max_tokens=mt, seed=_seed(seed, meter.calls),
@@ -393,7 +419,7 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
         return out
 
     # --- analysis 阶段: Planner 写计划(黑板工件 /plan) ---
-    if not drop.down(0):
+    if planner and not drop.down(0):
         board["plan"] = ask("planner", f"任务:{spec}\n请给出实现计划与边界情况。", mt=256)
 
     code, success, rnd = "", False, 0
@@ -414,10 +440,12 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
             "beliefs_before": dict(beliefs),
             "visible_failures_before": dict(visible_failures),
         })
-        if drop.down(rnd):                     # 当前 coder 掉线
+        if drop.down(rnd, implementation=True, actor=active):  # 当前 coder 掉线
             if tom:
                 beliefs[active] -= 0.25        # 信念下调 → 下轮自动重路由到备用专家
                 route_history[-1]["outcome"] = "dropout"
+            elif static_failover:
+                active = "coder_b" if active == "coder_a" else "coder_a"
             continue
 
         # --- synthesis 阶段: coder 只读黑板工件(Dec-Bus),不读全历史 ---
@@ -461,7 +489,7 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
                 route_history[-1]["visible_failures_after"] = dict(visible_failures)
             if success:
                 break
-            if not drop.down(rnd):
+            if critic and not drop.down(rnd):
                 board["review"] = ask(
                     "critic",
                     f"任务:{spec}\n代码:\n{code}\nCI日志:{board['ci_log']}\n"

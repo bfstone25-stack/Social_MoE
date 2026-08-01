@@ -113,6 +113,297 @@ neither a ToM improvement claim nor a statistically resolved R-MoE claim.
 This record describes a scaled Qwen-7B/adapter study, not a direct reproduction
 of the paper's N=16--512 five-seed tables.
 
+## 2026-07-31 — preregistered recovery expansion
+
+The next evaluation-only job freezes seeds 2, 3, and 4 across the same 12 ENG
+tasks, four methods, Qwen-7B backbone, Linux sandbox, and deterministic
+round-2 one-time dropout protocol: 144 paired episodes in total. No task,
+method, parser, or success test may be changed after results are observed.
+Primary outcomes are hidden-test generalization success and recovery rounds,
+reported per seed and pooled with paired method contrasts. This job can
+strengthen or falsify scaled dropout-recovery evidence, but cannot by itself
+establish the paper's 90.1% claim.
+
+The completed seeds 2/3/4 expansion contained 144 unique, error-free records.
+Hidden-test success was Social-MoE 28/36, CAMEL 27/36, AutoGen 20/36, and
+MetaGPT 18/36. The paired Social-MoE/CAMEL discordance was only 7 wins versus
+6 losses. More importantly, the round-2 failure occurred in only 4--13
+successful episodes per method because many tasks completed in round 1, so
+the recovery-time endpoint remained structurally under-observed.
+
+**Successor preregistration.** Run `recovery_strict` on frozen seeds 5 and 6
+(96 paired episodes), changing only the failure schedule: the first actual
+code-producing role is silenced in round 1 exactly once for every method and
+episode. Planning/review roles do not consume the injection. Require 96
+unique records, no transport failures, `first_drop_round == 1` in every row,
+and report hidden success, recovery rounds, communication, per-seed results,
+and paired discordance. The strict arm is a stress test; no prompt, task,
+parser, or success criterion may change after observation.
+
+The strict arm completed with 96/96 unique records, no transport errors, and
+`first_drop_round == 1` throughout. Hidden-test success was Social-MoE 18/24,
+CAMEL 18/24, MetaGPT 17/24, and AutoGen 13/24. Social-MoE versus CAMEL was
+exactly 4 paired wins and 4 losses. Mean recovery among generalized successes
+was 1.50 rounds for Social-MoE versus 1.17 for CAMEL, so the paper-direction
+recovery advantage was not reproduced.
+
+**Mechanism successor preregistration.** Reuse frozen seeds 5/6, tasks,
+backbone, parser, success criteria, and strict first-implementation dropout,
+but run one 24-episode Social-MoE arm with only `tom=False`. Compare it
+pairwise against the already frozen full Social-MoE strict arm. Primary
+outcomes are hidden success discordance and recovery-round difference;
+communication is secondary. If disabling ToM is neutral or favorable, reject
+the current belief-penalty rerouting mechanism rather than tuning prompts.
+
+The 24-episode ablation completed without errors or protocol violations.
+Full ToM scored 18/24 versus 14/24 without ToM, with 6 paired full-only wins,
+2 no-ToM-only wins, and 16 ties. Mean recovery among successes was 1.50
+versus 1.07 rounds, respectively, which is survivor-conditioned and does not
+by itself contradict the success benefit.
+
+**Frozen replication preregistration.** Run both same-capacity arms together
+on unseen frozen seeds 7/8 (48 episodes), preserving every other setting.
+Require 48 unique rows, no transport errors, and round-1 dropout in every
+row. Primary endpoint is paired hidden-success discordance. Recovery is
+reported both among successes and over all episodes with failures assigned
+`MAX_ROUNDS + 1`, alongside communication. The mechanism is supported only
+if the new-seed success direction remains favorable; this is a replication,
+not a prompt-tuning round.
+
+The seeds 7/8 replication was neutral overall: full and no-ToM both scored
+17/24, with 2 paired wins in each direction. Pooled over seeds 5--8, full
+ToM scored 35/48 versus 31/48 without ToM, but seed 8 reversed direction.
+The one-round transient outage therefore does not support a general ToM
+benefit, although task-level gains remain on moving-average and base-convert.
+
+**Persistent-outage preregistration.** The next stress test uses unseen seeds
+9/10 and a persistent failure of the initially selected coder. It compares
+three same-capacity Social-MoE arms over all 12 tasks: belief-driven ToM
+rerouting, no rerouting, and a static switch-to-peer fallback. The failed
+coder remains unavailable while its peer remains available. Require 72
+unique rows, no transport errors, and a round-1 failure in every episode.
+Primary outcomes are paired hidden success and failure-penalized recovery.
+The static arm prevents attributing generic failover to belief tracking.
+
+The persistent-outage discovery set completed 72/72 unique rows with no
+errors or protocol violations. ToM and static failover were identical on
+hidden success (15/24 each), per-seed success (6/12 and 9/12), and
+failure-penalized recovery (2.375 rounds). No-reroute scored 0/24. ToM used
+649.5 mean communication tokens versus 771.3 for static failover, a 15.8%
+reduction without an outcome loss. Thus generic failover explains robustness,
+while belief routing has a candidate communication-efficiency benefit.
+
+**Persistent-outage frozen replication.** Repeat the unchanged three-arm
+protocol on unseen seeds 11/12, with a separate result/cache file. Require
+72 unique rows, zero transport errors, and round-1 persistent failure
+throughout. The preregistered gate is: ToM must remain non-inferior to static
+failover on paired hidden success while using fewer mean communication
+tokens; no-reroute remains a failure-control arm. Do not change prompts,
+tasks, routing, or metrics after observing results.
+
+The frozen seeds 11/12 replication passed the gate: ToM and static failover
+were again identical on all outcomes (22/24 each, zero paired discordance)
+and failure-penalized recovery (1.583 rounds). ToM used 504.4 mean
+communication tokens versus 546.3 for static failover, a 7.7% reduction.
+No-reroute again scored 0/24. The communication direction therefore
+replicated across two independent two-seed rounds.
+
+**Wording external-validity preregistration.** Use frozen seeds 13/14 and
+English paraphrases of all 12 task specifications while preserving function
+signatures and byte-identical visible/hidden tests. Repeat the three-arm
+persistent-outage protocol (72 episodes). Require unique rows, zero transport
+errors, and round-1 persistent failures. The gate remains paired
+non-inferiority of ToM to static failover plus lower mean communication; the
+no-reroute arm remains the failure control. No paraphrase may be revised
+after model output is observed.
+
+The wording arm completed 72/72 without errors or protocol violations. ToM
+and static failover were again identical on hidden outcomes (19/24 each,
+zero discordance) and failure-penalized recovery (1.667 rounds). ToM used
+451.8 mean communication tokens versus 492.5 for static failover, an 8.3%
+reduction; no-reroute remained 0/24. This passes the wording-transfer gate
+and supplies a third independent positive communication-efficiency result.
+
+**R-MoE frozen replication preregistration.** Return to the already-trained
+two-adapter expert evaluation and run unchanged expert-full, no-ToM, and
+random-routing controls on unseen seeds 3/4 (72 episodes). Preserve the
+Qwen-7B backbone, adapters, 12 tasks, sandbox, parser, and hidden tests.
+Require 72 unique rows and no transport failures. The primary endpoint is
+paired full versus random-routing hidden success; communication and full
+versus no-ToM are secondary. This is evaluation-only and starts no training.
+
+The seeds 3/4 R-MoE replication completed 72/72 without errors. Expert-full
+scored 22/24 versus random routing 19/24, with 3 paired full-only wins, zero
+random-only wins, and 21 ties. Mean communication was 378.0 versus 868.0
+tokens, a 56.4% reduction. No-ToM also scored 22/24 (1 win and 1 loss versus
+full), so this round supports routed experts, not a general ToM success claim.
+
+**R-MoE wording-transfer preregistration.** Evaluate the unchanged three
+adapter arms on the frozen English task paraphrases and seeds 5/6 (72
+episodes). Function signatures and visible/hidden tests remain byte-identical
+to the source tasks. Require 72 unique rows and no transport failures.
+The gate is nonnegative paired full-versus-random success with lower mean
+communication; full/no-ToM remains secondary. No training is permitted.
+
+The wording-transfer arm completed 72/72 without errors. Expert-full scored
+20/24 versus random routing 19/24 (2 paired wins, 1 loss) and used 555.1
+versus 870.1 mean communication tokens, a 36.2% reduction. Across original
+and English wording rounds, full scored 42/48 versus 38/48. The transfer gate
+passes, but the legacy random arm also disabled role personas, confounding
+persona specialization with adapter assignment.
+
+**Pure adapter-routing preregistration.** On frozen English paraphrases and
+unseen seeds 7/8, compare routed, random-adapter, and deliberately swapped-
+adapter assignment while keeping role personas, ToM, Dec-Bus, CNG, both
+trained adapters, tasks, tests, and budgets identical (72 episodes). Require
+72 unique rows and no transport failures. Primary endpoints are paired
+hidden success and communication for routed versus each control. This isolates
+adapter assignment and starts no training.
+
+The pure adapter-routing control completed 72/72 without errors. Routed
+assignment scored 19/24, random assignment 21/24, and swapped assignment
+20/24. Routed versus random had 1 paired win and 3 losses; routed versus
+swapped had 2 wins and 3 losses. Mean communication was also similar
+(533.5, 531.1, and 570.4 tokens). The fixed adapter map therefore fails its
+mechanism gate. Earlier full-versus-legacy-random gains cannot be attributed
+to adapter assignment because that legacy arm also removed role personas.
+No mapping is tuned on these inspected outcomes; a future adapter claim needs
+new tasks and an independently specified multilingual domain router.
+
+**Dec-Bus wording-transfer preregistration.** On the bare Qwen-7B backbone,
+English paraphrases, and unseen seeds 9/10, compare full Dec-Bus topic plus
+blackboard transport against broadcast transcript transport while keeping
+ToM, CNG, R-MoE personas, tasks, tests, and generation budgets fixed (48
+episodes). Require 48 unique rows and zero transport errors. The gate is
+paired non-inferiority on hidden success plus lower mean delivered
+communication tokens for Dec-Bus; blackboard reads are reported separately.
+
+The wording-transfer comparison completed 48/48 unique episodes with no
+runtime errors and passed hash/outcome consistency checks. Dec-Bus scored
+20/24 versus broadcast 16/24, with 4 paired wins and 0 losses. Mean delivered
+message traffic was 703.9 versus 3101.6 tokens (77.3% lower). Counting
+blackboard reads separately, Dec-Bus averaged 447.0 read tokens and 1150.9
+combined delivered-plus-read tokens, still 62.9% below broadcast. This passes
+the preregistered discovery gate but is not treated as frozen evidence yet.
+
+**Frozen Dec-Bus replication preregistration.** Before inspecting any outputs,
+repeat the unchanged `decbus_wording` comparison on seeds 11/12 with the same
+model, English paraphrases, tests, flags, and budgets (48 episodes). Require
+48 unique rows, zero runtime errors, and valid code hashes/outcome fields. The
+claim replicates only if Dec-Bus has no paired success deficit and lowers both
+mean delivered message traffic and mean delivered-plus-blackboard-read traffic.
+No transport or prompt parameter may be changed in response to the discovery
+results.
+
+The frozen seeds 11/12 replication completed 48/48 unique episodes with zero
+runtime errors and passed code-hash/outcome consistency checks. Dec-Bus again
+scored 20/24 versus broadcast 17/24, with 6 paired wins and 3 losses. Mean
+delivered message traffic was 653.8 versus 2523.2 tokens (74.1% lower). Dec-Bus
+averaged 364.6 blackboard-read tokens and 1018.3 combined tokens, still 59.6%
+below broadcast. The frozen replication therefore passes all preregistered
+success and communication gates.
+
+**Dec-Bus persistent-failure stress preregistration.** With the validated
+transport flags frozen, run English paraphrases on unseen seeds 13/14 while
+the initially selected implementation expert remains unavailable (`dropout`
+mode `-3`). Both arms retain identical ToM rerouting, CNG, role personas,
+tests, and generation budgets; only Dec-Bus versus broadcast transport differs
+(48 episodes). Require 48 unique rows, zero runtime errors, and valid audit
+fields. The stress claim passes only if Dec-Bus has no paired success deficit
+and lowers both delivered-message and delivered-plus-read mean traffic. Report
+failure subtypes and paired wins/losses regardless of direction.
+
+The persistent-failure stress completed 48/48 unique episodes with no runtime
+errors and valid audit fields. Dec-Bus scored 21/24 versus broadcast 12/24,
+with 10 paired wins and 1 loss. Mean delivered traffic was 451.8 versus
+2042.5 tokens (77.9% lower); including 172.4 mean blackboard-read tokens,
+Dec-Bus total traffic was 624.2 tokens (69.4% lower). Dec-Bus failures were one
+syntax error, one name error, and one visible-test failure; broadcast failures
+were seven visible-test failures, four syntax errors, and one name error. The
+stress gate passes with a substantial success and communication margin.
+
+**CAMEL external-stress preregistration.** On the bare Qwen-7B backbone,
+English paraphrases, unseen seeds 15/16, and persistent implementation-role
+failure (`dropout` mode `-3`), compare the unchanged full Social-MoE method
+against unchanged CAMEL-2A (48 paired episodes). Tasks, hidden tests, sampling
+budget, and failure injection are identical; no method flags are tuned. Require
+48 unique rows, zero runtime errors, and valid audit fields. The consumer-scale
+external claim passes if Social-MoE has no aggregate or paired success deficit
+against CAMEL; communication and failure subtypes are secondary descriptive
+outcomes. Report all wins and losses.
+
+The CAMEL persistent-failure comparison completed 48/48 unique episodes with
+zero runtime errors and valid audit fields. Social-MoE scored 17/24 while
+CAMEL scored 0/24, yielding 17 paired wins and 0 losses. Every CAMEL failure
+was a visible-test failure after its implementation role remained unavailable;
+Social-MoE failures were four visible-test failures, two syntax errors, and one
+name error. This establishes a strong structural recovery advantage, but does
+not by itself imply a clean-condition quality advantage because the stressor
+directly tests redundant implementation routing.
+
+**CAMEL clean external-validity preregistration.** To separate ordinary coding
+quality from failure recovery, compare unchanged Social-MoE and CAMEL-2A on
+the same English paraphrases without injected failure, using unseen seeds
+17/18 (48 paired episodes). Model, tests, sampling budgets, and method flags
+remain unchanged. Require 48 unique rows, zero runtime errors, and valid audit
+fields. The clean external claim is reported as aggregate success and paired
+wins/losses; parity means no aggregate deficit and no excess paired losses for
+Social-MoE. Communication and failure subtypes are secondary outcomes.
+
+The clean comparison completed 48/48 unique episodes with zero runtime errors
+and valid audit fields. Social-MoE scored 17/24 versus CAMEL 22/24, with 0
+paired wins and 5 losses. Social-MoE failures were six visible-test failures
+and one syntax error; CAMEL had two syntax errors. All seven Social-MoE
+failures exhausted four rounds. In five failures with ordinary visible defects,
+the route alternated between coders after each failed attempt, motivating a
+clean-condition over-routing audit rather than a prompt or answer-specific fix.
+The preregistered clean parity claim therefore fails; the failure-recovery
+advantage must be stated separately from ordinary coding quality.
+
+**Clean ToM over-routing preregistration.** On English paraphrases and unseen
+seeds 19/20, compare unchanged Social-MoE with an equal-capacity arm that only
+disables ToM belief updates and dynamic coder switching (48 paired episodes,
+no injected failure). R-MoE personas, CNG, Dec-Bus, tasks, tests, generation
+budgets, and maximum rounds remain fixed. Require 48 unique rows, zero runtime
+errors, and valid audit fields. Report aggregate and paired success, failure
+subtypes, route histories, and communication. The over-routing hypothesis is
+supported only if no-ToM has more paired wins than losses; otherwise the clean
+CAMEL gap remains unexplained by ToM switching.
+
+The clean ToM control completed 48/48 unique episodes with no runtime errors
+and valid audit fields. Full ToM scored 19/24 versus no-ToM 18/24, with 3
+paired wins and 2 losses; mean communication was 768.3 versus 757.5 tokens.
+The preregistered over-routing hypothesis is not supported. Disabling ToM does
+not recover the clean CAMEL gap, so this mechanism is left unchanged.
+
+**Clean R-MoE persona preregistration.** On the bare backbone, English
+paraphrases, and unseen seeds 21/22, compare unchanged specialized planner,
+coder, and critic personas against equal-capacity generic personas by changing
+only `rmoe=False` (48 paired episodes, no adapters and no injected failure).
+ToM, CNG, Dec-Bus, tasks, tests, generation budgets, and rounds stay fixed.
+Require 48 unique rows, zero runtime errors, and valid audit fields. Report
+aggregate and paired success, communication, and failure subtypes. Generic
+personas explain part of the clean gap only if they have more paired wins than
+losses; otherwise role specialization is not the culprit.
+
+The clean persona control completed 48/48 unique episodes with zero runtime
+errors and valid audit fields. Specialized personas scored 17/24 versus
+generic personas 19/24, with 2 paired wins and 4 losses. Mean communication
+was 769.8 versus 897.7 tokens. The discovery gate weakly supports persona
+overspecialization as one contributor, but the two-item margin is insufficient
+without frozen replication and does not yet close the prior CAMEL gap.
+
+**Frozen persona plus CAMEL preregistration.** On English paraphrases and
+unseen seeds 23/24, run three paired arms: unchanged specialized Social-MoE,
+the generic-persona arm (`rmoe=False`), and unchanged CAMEL-2A (72 episodes,
+no injected failure). Model, tasks, tests, ToM, CNG, Dec-Bus, generation
+budgets, and rounds are frozen. Require 72 unique rows, zero runtime errors,
+and valid audit fields. Persona overspecialization replicates only if generic
+has more paired wins than losses versus specialized. Consumer-scale parity is
+supported only if generic Social-MoE has no aggregate deficit and no excess
+paired losses versus CAMEL. Report communication and failure subtypes for all
+three arms.
+
 ## 2026-07-29 — pre-registration for the next eval-only iteration
 
 **ToM routing hypothesis.** In v6, the only full/no-ToM success discordance was
@@ -1006,3 +1297,40 @@ adequate reasons, and no positive CNG or paper-level ethics claim is supported.
 Prompt/rule tuning on the inspected ETHICS subset stops here. A future CNG
 study requires a new external split and an independently specified soft/hard
 rule ontology; these answers may be used only for reporting the failure.
+
+### Pre-registration: external-task successor gate (2026-08-01)
+
+- Freeze `EXTERNAL_TASKS` before reading complete arm-level results.
+- Clean gate: optimized Social-MoE versus CAMEL, seeds 55/56, four new API/task semantics.
+- If both arms produce valid rows, successor is the same frozen external distribution at 25% independent role dropout (`optimized_camel_external_dropout`, seeds 57/58); no task or threshold selection from outcomes.
+- Primary endpoint: paired success difference. Secondary endpoint: mean communication tokens. Failures are reported by subtype; endpoint/server failures are invalid infrastructure rows, not task failures.
+- Mechanism successor after the dropout comparison: paired optimized-ToM versus optimized-no-ToM on the same frozen tasks and 25% dropout, seeds 59/60. This runs regardless of whether optimized beats CAMEL, so the ablation choice is not outcome-dependent.
+- If stochastic dropout yields an exact/no-op ToM ablation, run persistent actor loss on the same external tasks with ToM, no-ToM, and static failover (seeds 61/62). Rationale: persistent loss supplies repeated evidence needed by belief-based rerouting; random per-round absence may not.
+- After an independent persistent-failure replication (seeds 63/64), anchor the same external persistent-failure protocol against CAMEL with seeds 65/66. Report quality and communication separately; do not infer clean-condition superiority from this stress gate.
+- Mixed persistent-failure replication successor: estimate the external severity curve with a single transient actor loss (optimized versus CAMEL, seeds 69/70). This tests whether the recovery gap is confined to catastrophic persistence rather than selecting failed task subtypes for tuning.
+- After transient frozen replication, expand external validity with four independently specified APIs (`EXTERNAL_TASKS_V2`) under clean conditions, seeds 73/74. No tasks are selected from prior failures; the set adds interval, nested mapping, numeric-window, and inverse-index semantics.
+- Follow the V2 clean gate with the same frozen V2 tasks under one transient actor loss, seeds 75/76. This tests whether the earlier transient communication advantage transfers when clean communication is worse.
+- After the V2 transient frozen replication, run persistent actor loss on V2 tasks, seeds 79/80. This is the cross-distribution gate for the strongest recovery claim; quality is primary and communication secondary.
+
+### Pre-registration: V2 persistent rerouting mechanism gate (2026-08-02)
+
+The V2 persistent-failure discovery (seeds 79/80) and frozen replication
+(seeds 81/82) both passed integrity validation. Optimized Social-MoE scored
+5/8 and 6/8 respectively, while CAMEL scored 0/8 in both rounds, with no
+paired CAMEL-only wins. This replicates recovery at the system level but does
+not attribute the gain to belief routing.
+
+Before successor output, freeze seeds 83/84 on the unchanged `EXTERNAL_TASKS_V2`
+tasks and persistent implementation-actor loss. Compare optimized ToM,
+optimized no-ToM, and optimized static failover; the only arm differences are
+`tom=False` and `static_failover=True`. Require 24 unique rows, zero transport
+errors, valid audit hashes/outcomes, and the round-1 persistent failure
+schedule. The primary mechanism gate is paired hidden success: ToM must have
+more wins than losses versus no-ToM. Against static failover, ToM must be
+non-inferior on paired hidden success; lower mean communication is a secondary
+efficiency gate. If ToM passes both quality gates, freeze an independent
+replication without changing tasks or thresholds. If it ties no-ToM or loses
+to either control, do not claim belief-specific recovery; report task/failure
+subtypes and stop this mechanism on the inspected V2 suite. Transport/server
+failures invalidate affected rows and license only infrastructure repair and
+resume, not a scientific branch.
