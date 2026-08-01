@@ -1,6 +1,7 @@
 import hashlib
 
 from experiments.arena_mini.validate_v2 import (
+    requires_expert_manifest,
     validate_expert,
     validate_expert_manifest,
     validate_soc,
@@ -17,6 +18,15 @@ def test_validate_expert_detects_hash_and_outcome_mismatch():
     }
     errors = validate_expert([row])
     assert any("sha256" in error for error in errors)
+
+
+def test_validate_expert_rejects_transport_error_rows():
+    errors = validate_expert([{
+        "phase": "optimized_external_v2_persistent_reroute_ablation",
+        "method": "social_moe_optimized_tom", "task": "extv2_01_interval",
+        "seed": 85, "error": "endpoint unavailable",
+    }])
+    assert any("transport/server error" in error for error in errors)
 
 
 def test_validate_expert_accepts_registered_wording_variant():
@@ -53,3 +63,10 @@ def test_validate_expert_manifest_requires_post_hardening_provenance(tmp_path):
     assert validate_expert_manifest(manifest) == []
     manifest.write_text("kind=existing-adapter-eval\ntraining_started=false\n")
     assert validate_expert_manifest(manifest)
+
+
+def test_manifest_scope_distinguishes_adapter_and_common_backbone_arms():
+    assert requires_expert_manifest([{"phase": "expert_wording"}])
+    assert not requires_expert_manifest([
+        {"phase": "optimized_external_v2_persistent_reroute_ablation"}
+    ])

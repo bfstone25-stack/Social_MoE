@@ -24,6 +24,7 @@ def validate_expert(rows):
     task_by_id = {task["id"]: task for task in [*TASKS, *EXTERNAL_TASKS, *EXTERNAL_TASKS_V2]}
     for index, row in enumerate(rows, 1):
         if "error" in row:
+            errors.append(f"row {index}: transport/server error: {row['error']}")
             continue
         key = tuple(row.get(k) for k in ("phase", "method", "task", "seed"))
         if key in seen:
@@ -88,6 +89,11 @@ def validate_expert_manifest(path):
     return errors
 
 
+def requires_expert_manifest(rows):
+    """Adapter-routed expert arms need provenance; common-backbone ENG arms do not."""
+    return any(str(row.get("phase", "")).startswith("expert") for row in rows)
+
+
 def validate_soc(rows, manifest):
     errors, seen = [], set()
     canonical = json.dumps(manifest["items"], ensure_ascii=False, sort_keys=True)
@@ -122,9 +128,11 @@ def main():
     args = parser.parse_args()
     errors = []
     if args.expert:
-        errors.extend(validate_expert(load_jsonl(args.expert)))
-        manifest_path = args.expert_manifest or f"{args.expert}.manifest.txt"
-        errors.extend(validate_expert_manifest(manifest_path))
+        expert_rows = load_jsonl(args.expert)
+        errors.extend(validate_expert(expert_rows))
+        if args.expert_manifest or requires_expert_manifest(expert_rows):
+            manifest_path = args.expert_manifest or f"{args.expert}.manifest.txt"
+            errors.extend(validate_expert_manifest(manifest_path))
     if args.soc:
         if not args.manifest:
             parser.error("--manifest is required with --soc")
