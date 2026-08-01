@@ -1360,3 +1360,27 @@ decision. If either quality gate fails, stop this mechanism on V2 and report
 seed/task failure subtypes; if both pass, report belief-driven rerouting as a
 replicated recovery mechanism only for the tested persistent-loss scope, not
 as a clean-condition or paper-level claim.
+
+### V2 persistent rerouting replication passed (2026-08-02)
+
+The frozen seeds 85/86 artifact completed 24/24 and passed the same fail-closed
+ENG audit: episode keys are unique, hashes and hidden outcomes are consistent,
+no transport error is present, and every row records the round-1 persistent
+implementation-actor loss. Optimized ToM scored 6/8 while optimized no-ToM
+scored 0/8, with six paired ToM-only wins and no losses. Optimized static
+failover also scored 6/8, with no paired discordance versus ToM. Both
+pre-registered replication quality gates therefore pass. ToM and static each
+used 315 mean communication tokens, so the efficiency endpoint is again
+neutral.
+
+This is replicated evidence that the tested rerouting-capable system recovers
+from persistent implementation-actor loss relative to the frozen no-ToM arm.
+It does not isolate belief routing from deterministic failover: ToM tied static
+failover on every hidden outcome and on communication in both the discovery
+and replication artifacts. No further same-suite GPU run is licensed. A
+belief-specific successor requires a separately frozen failure environment in
+which the failed actor or recovery target cannot be identified from the fixed
+failure schedule alone, together with an outcome-independent router gate and
+new surface forms. That suite and its leakage checks do not yet exist, so this
+is the exact CPU-side blocker; no experiment is enqueued merely to occupy the
+GPU.
