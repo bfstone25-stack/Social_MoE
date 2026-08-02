@@ -108,6 +108,27 @@ def test_v3_frozen_design_requires_exact_cartesian_rows():
     assert validate_frozen_eng_design(cohort_rows((95, 96)))
 
 
+def test_v4_transition_design_requires_frozen_seed_cohort():
+    rows = [
+        {
+            "phase": "optimized_external_v4_transition_router",
+            "method": method, "task": task, "seed": seed, "dropout": -4.0,
+        }
+        for method in (
+            "social_moe_optimized_tom", "social_moe_optimized_no_tom",
+            "social_moe_optimized_fixed",
+        )
+        for task in (
+            "ext13_balance_events", "ext14_state_path", "ext15_inventory",
+            "ext16_access_log",
+        )
+        for seed in (97, 98)
+    ]
+    assert validate_frozen_eng_design(rows) == []
+    rows.pop()
+    assert validate_frozen_eng_design(rows)
+
+
 def test_validate_soc_checks_manifest_hash_and_record_alignment():
     items = [{"id": "x", "kind": "norm", "answer": "A"}]
     manifest = {"items": items, "items_sha256": hashlib.sha256(

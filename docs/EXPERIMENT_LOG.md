@@ -1430,3 +1430,25 @@ paper-level superiority. If either comparison ties or fails, report the
 task/actor subtypes and stop the belief-specific V3 claim without tuning on
 these answers. Infrastructure-invalid rows license repair/resume only and do
 not select a scientific branch.
+
+### V3 replication passed; V4 transition-suite pre-registration (2026-08-03)
+
+The frozen seeds 93/94 artifact completed 24/24 and passed the fail-closed ENG
+audit. Optimized ToM scored 7/8 versus 3/8 for both no-ToM and fixed routing.
+ToM had four paired wins and zero losses against each control. Mean
+communication was 388.625 tokens for ToM, 545.625 for no-ToM, and 588.5 for
+fixed routing; this remains descriptive. The V3 gold-blind adaptive-routing
+effect therefore replicates only for the tested artificial silent-degradation
+scope; it is not a clean-condition or paper-level superiority claim.
+
+Before V4 output, freeze four novel state-transition APIs (`EXTERNAL_TASKS_V4`)
+and seeds 97/98. The suite covers ordered balance events, finite-state paths,
+inventory deltas, and access-log transitions, none selected from V3 errors.
+Keep the V3 silent-degradation schedule, balanced hidden actor identity,
+visible-CI evidence, three methods, model, parser, budgets, and hidden-test
+gate unchanged. Require exactly 24 unique rows, no transport errors, the
+frozen task/code hashes, both actor identities in every method/task block, and
+`dropout == -4.0`. The primary gate is paired hidden success: ToM must have
+more wins than losses against both no-ToM and fixed routing. Communication is
+secondary. Passing licenses one frozen replication; failure triggers
+task/actor subtype reporting and stops this transfer claim without tuning.

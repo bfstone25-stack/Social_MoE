@@ -67,3 +67,13 @@ def test_gold_blind_phase_is_paired_and_novel(monkeypatch):
         "ext09_runs", "ext10_paths", "ext11_windows", "ext12_index",
     }
     assert {row[6] for row in rows} == {-4.0}
+
+
+def test_v4_transition_phase_is_frozen_and_novel(monkeypatch):
+    monkeypatch.setattr("experiments.arena_mini.run_eng.SEEDS", [97, 98])
+    rows = episodes("optimized_external_v4_transition_router")
+    assert len(rows) == 24
+    assert {row[4]["id"] for row in rows} == {
+        "ext13_balance_events", "ext14_state_path", "ext15_inventory", "ext16_access_log",
+    }
+    assert {row[6] for row in rows} == {-4.0}

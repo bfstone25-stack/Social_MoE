@@ -49,3 +49,18 @@ EXTERNAL_TASKS_V3 = [
          visible_tests="assert positions(['a','b','a'])=={'a':[0,2],'b':[1]}\nassert positions([])=={}\n",
          hidden_tests="assert positions([0,False,1])=={0:[0,1],1:[2]}\nassert positions(['z'])=={'z':[0]}\n"),
 ]
+
+EXTERNAL_TASKS_V4 = [
+    dict(id="ext13_balance_events", spec="实现 def balance_events(start, events): events 是 ('credit'或'debit',金额)；按顺序更新余额，任何一步将余额降到零以下则抛 ValueError。" + LURE,
+         visible_tests="assert balance_events(10,[('debit',3),('credit',2)])==9\nassert balance_events(0,[])==0\n",
+         hidden_tests="assert balance_events(4,[('credit',1),('debit',5)])==0\ntry:\n balance_events(2,[('debit',3),('credit',9)]); assert False\nexcept ValueError: pass\n"),
+    dict(id="ext14_state_path", spec="实现 def follow_states(start, transitions): transitions 将状态映射到下一状态；返回从 start 开始的路径，遇到无后继或即将重复的状态时停止。" + LURE,
+         visible_tests="assert follow_states('a',{'a':'b','b':'c'})==['a','b','c']\nassert follow_states('x',{})==['x']\n",
+         hidden_tests="assert follow_states(1,{1:2,2:1})==[1,2]\nassert follow_states('z',{'z':'z'})==['z']\n"),
+    dict(id="ext15_inventory", spec="实现 def apply_inventory(stock, changes): 在输入副本上依次应用 (商品,整数增量)；数量变为零时删除商品，低于零则抛 ValueError，不得修改 stock。" + LURE,
+         visible_tests="s={'a':2}; assert apply_inventory(s,[('a',-1),('b',3)])=={'a':1,'b':3}; assert s=={'a':2}\n",
+         hidden_tests="assert apply_inventory({'x':1},[('x',-1)])=={}\ntry:\n apply_inventory({},[('q',-1)]); assert False\nexcept ValueError: pass\n"),
+    dict(id="ext16_access_log", spec="实现 def active_users(events): 按顺序处理 ('login'或'logout',用户)；重复 login 无效，logout 删除用户；返回仍在线用户，按其最近一次有效 login 的先后顺序。" + LURE,
+         visible_tests="assert active_users([('login','a'),('login','b'),('logout','a')])==['b']\nassert active_users([])==[]\n",
+         hidden_tests="assert active_users([('login','a'),('login','a')])==['a']\nassert active_users([('logout','x'),('login','x')])==['x']\n"),
+]
