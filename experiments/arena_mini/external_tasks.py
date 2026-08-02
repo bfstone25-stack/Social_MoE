@@ -82,3 +82,20 @@ EXTERNAL_TASKS_V5 = [
          visible_tests="assert run_workflow('a',{'a':('b',True),'b':('c',False)})==['a','b']\nassert run_workflow('x',{})==['x']\n",
          hidden_tests="assert run_workflow(1,{1:(2,True),2:(1,True)})==[1,2]\nassert run_workflow('z',{'z':('q',False)})==['z']\n"),
 ]
+
+# Independently specified after the frozen V5 replication gate. These APIs
+# introduce expiry, dependency, deduplication, and per-key quota structures.
+EXTERNAL_TASKS_V6 = [
+    dict(id="ext21_expiring_sessions", spec="实现 def live_sessions(events, now): events 是 (会话,开始时刻,有效时长)；同一会话以后出现的记录覆盖以前记录。返回在 now 时满足 开始时刻<=now<开始时刻+有效时长 的会话，按其最后一条记录的出现顺序；有效时长<=0 的记录视为已过期。" + LURE,
+         visible_tests="assert live_sessions([('a',1,5),('b',4,2)],5)==['a','b']\nassert live_sessions([],3)==[]\n",
+         hidden_tests="assert live_sessions([('x',0,9),('x',8,1)],8)==['x']\nassert live_sessions([('z',3,0),('q',4,2)],4)==['q']\n"),
+    dict(id="ext22_dependency_ready", spec="实现 def ready_steps(done, dependencies): dependencies 将步骤映射到其前置步骤集合；返回尚未完成且全部前置步骤已完成的步骤，保持字典迭代顺序。未作为键出现的前置步骤仍必须在 done 中。" + LURE,
+         visible_tests="assert ready_steps({'a'},{'b':{'a'},'c':{'b'},'d':set()})==['b','d']\nassert ready_steps(set(),{})==[]\n",
+         hidden_tests="assert ready_steps({'x'},{'x':set(),'y':{'x'},'z':{'missing'}})==['y']\nassert ready_steps([],{'a':set()})==['a']\n"),
+    dict(id="ext23_dedup_events", spec="实现 def dedup_events(events): events 是 (事件编号,载荷)；每个编号只接受第一次出现，返回接受的事件列表并保持顺序。若同一编号以后带有不同载荷则抛 ValueError。" + LURE,
+         visible_tests="assert dedup_events([('e1',3),('e1',3),('e2',4)])==[('e1',3),('e2',4)]\nassert dedup_events([])==[]\n",
+         hidden_tests="try:\n dedup_events([('x',1),('x',2)]); assert False\nexcept ValueError: pass\nassert dedup_events([(0,False),(False,False)])==[(0,False)]\n"),
+    dict(id="ext24_quota_usage", spec="实现 def apply_usage(limits, events): limits 是键到非负上限的字典；events 为 (键,非负增量)，依次累计使用量。未知键、负增量或累计超过上限均抛 ValueError；返回所有 limits 键的使用量字典（包括零），不得修改 limits。" + LURE,
+         visible_tests="limits={'a':3,'b':2}; assert apply_usage(limits,[('a',2),('b',2)])=={'a':2,'b':2}; assert limits=={'a':3,'b':2}\n",
+         hidden_tests="assert apply_usage({'x':0},[])=={'x':0}\ntry:\n apply_usage({'x':1},[('x',2)]); assert False\nexcept ValueError: pass\ntry:\n apply_usage({'x':2},[('x',-1)]); assert False\nexcept ValueError: pass\n"),
+]

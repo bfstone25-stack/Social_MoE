@@ -39,6 +39,22 @@ def test_confirmed_tom_arm_is_same_capacity_and_pre_registered_policy(monkeypatc
         assert flags["tom_reroute_policy"] == "confirmed_failure"
 
 
+def test_v6_event_structure_arm_is_paired_and_frozen(monkeypatch):
+    monkeypatch.setattr(run_eng, "SEEDS", [107, 108])
+    episodes = run_eng.episodes("optimized_external_v6_event_structure_router")
+    assert len(episodes) == 24
+    assert {episode[1] for episode in episodes} == {
+        "social_moe_optimized_tom", "social_moe_optimized_no_tom",
+        "social_moe_optimized_fixed",
+    }
+    assert {episode[4]["id"] for episode in episodes} == {
+        "ext21_expiring_sessions", "ext22_dependency_ready",
+        "ext23_dedup_events", "ext24_quota_usage",
+    }
+    assert {episode[5] for episode in episodes} == {107, 108}
+    assert {episode[6] for episode in episodes} == {-4.0}
+
+
 def test_recovery_uses_all_frozen_seeds(monkeypatch):
     monkeypatch.setattr(run_eng, "SEEDS", [2, 3, 4])
     episodes = run_eng.episodes("recovery")

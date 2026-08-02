@@ -1553,3 +1553,27 @@ is registered or queued. The next CPU action is to construct and test that
 suite before model output, then preregister exactly one discovery cohort with
 the same gold-blind three-arm paired gate; answer-conditioned prompt changes
 and another V5 rerun remain prohibited.
+
+### V6 event-structure robustness pre-registration (2026-08-03)
+
+Before any V6 model output, freeze four independently specified APIs
+(`EXTERNAL_TASKS_V6`) and seeds 107/108. The suite covers expiring-session
+replacement, dependency readiness, idempotent event deduplication with
+conflict rejection, and per-key quota accumulation. These observable event
+structures and hidden tests were written without inspecting V6 answers and do
+not reuse V5 APIs. Keep the model, prompts, budgets, parser, visible-CI
+evidence, balanced hidden degraded actor, and the ToM/no-ToM/gold-blind-fixed
+arms unchanged. Require exactly 24 unique rows, zero transport errors, frozen
+task/code hashes, both actor identities in every method/task block, and
+`dropout == -4.0`.
+
+Validate first with `python3 validate_v2.py --eng <artifact>`. The success
+branch requires ToM to have more paired hidden-success wins than losses
+against both controls; it licenses exactly one frozen new-seed replication of
+this V6 suite and no broader claim. The failure branch reports task, actor,
+and failure-category subtypes and stops the V6 event-structure claim without
+answer-conditioned prompt or task changes; a mechanism-level successor is
+allowed only if that preregistered subtype analysis supports one. Any partial
+cohort, transport/server error, hash/outcome inconsistency, actor imbalance,
+or design mismatch is infrastructure-invalid and licenses repair/resume only.
+Communication is secondary and must be reported in every valid branch.
