@@ -60,6 +60,39 @@ def validate_expert(rows):
             expected_overfit = bool(expected_hidden_failure and cng_violates(code, task))
             if bool(row["suspected_test_overfit"]) != expected_overfit:
                 errors.append(f"row {index}: inconsistent suspected_test_overfit")
+    errors.extend(validate_frozen_eng_design(rows))
+    return errors
+
+
+def validate_frozen_eng_design(rows):
+    """Fail closed on preregistered ENG phases with an exact frozen design."""
+    phase = "optimized_external_v3_gold_blind_router"
+    phase_rows = [row for row in rows if row.get("phase") == phase]
+    if not phase_rows:
+        return []
+    methods = {
+        "social_moe_optimized_tom",
+        "social_moe_optimized_no_tom",
+        "social_moe_optimized_fixed",
+    }
+    tasks = {"ext09_runs", "ext10_paths", "ext11_windows", "ext12_index"}
+    expected = {
+        (phase, method, task, seed)
+        for method in methods for task in tasks for seed in (91, 92)
+    }
+    actual = {
+        tuple(row.get(key) for key in ("phase", "method", "task", "seed"))
+        for row in phase_rows
+    }
+    errors = []
+    if actual != expected or len(phase_rows) != len(expected):
+        errors.append(
+            f"{phase}: expected exact 24-row frozen design; "
+            f"missing={len(expected - actual)} unexpected={len(actual - expected)} "
+            f"rows={len(phase_rows)}"
+        )
+    if any(row.get("dropout") != -4.0 for row in phase_rows):
+        errors.append(f"{phase}: dropout must be -4.0 for every row")
     return errors
 
 

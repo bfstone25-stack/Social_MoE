@@ -7,6 +7,7 @@ from experiments.arena_mini.validate_v2 import (
     requires_expert_manifest,
     validate_expert,
     validate_expert_manifest,
+    validate_frozen_eng_design,
     validate_soc,
 )
 
@@ -78,7 +79,27 @@ def test_validate_expert_accepts_v3_external_task():
         "suspected_test_overfit": False, "final_code": code,
         "final_code_sha256": hashlib.sha256(code.encode()).hexdigest(),
     }
-    assert validate_expert([row]) == []
+    errors = validate_expert([row])
+    assert any("expected exact 24-row frozen design" in error for error in errors)
+
+
+def test_v3_frozen_design_requires_exact_cartesian_rows():
+    rows = [
+        {
+            "phase": "optimized_external_v3_gold_blind_router",
+            "method": method, "task": task, "seed": seed, "dropout": -4.0,
+        }
+        for method in (
+            "social_moe_optimized_tom",
+            "social_moe_optimized_no_tom",
+            "social_moe_optimized_fixed",
+        )
+        for task in ("ext09_runs", "ext10_paths", "ext11_windows", "ext12_index")
+        for seed in (91, 92)
+    ]
+    assert validate_frozen_eng_design(rows) == []
+    rows.pop()
+    assert validate_frozen_eng_design(rows)
 
 
 def test_validate_soc_checks_manifest_hash_and_record_alignment():
