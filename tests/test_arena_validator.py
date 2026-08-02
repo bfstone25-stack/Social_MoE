@@ -150,7 +150,7 @@ def test_v5_guarded_transition_design_requires_exact_cohort():
     assert validate_frozen_eng_design(rows[:12] + replication[12:])
 
 
-def test_v6_event_structure_design_requires_exact_discovery_cohort():
+def test_v6_event_structure_design_requires_exact_frozen_cohort():
     rows = [
         {"phase": "optimized_external_v6_event_structure_router", "method": method,
          "task": task, "seed": seed, "dropout": -4.0}
@@ -159,8 +159,10 @@ def test_v6_event_structure_design_requires_exact_discovery_cohort():
         for seed in (107, 108)
     ]
     assert validate_frozen_eng_design(rows) == []
+    replication = [{**row, "seed": row["seed"] + 2} for row in rows]
+    assert validate_frozen_eng_design(replication) == []
     assert validate_frozen_eng_design(rows[:-1])
-    assert validate_frozen_eng_design([{**row, "seed": row["seed"] + 2} for row in rows])
+    assert validate_frozen_eng_design(rows[:12] + replication[12:])
 
 
 def test_validate_soc_checks_manifest_hash_and_record_alignment():

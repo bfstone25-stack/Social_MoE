@@ -1577,3 +1577,25 @@ allowed only if that preregistered subtype analysis supports one. Any partial
 cohort, transport/server error, hash/outcome inconsistency, actor imbalance,
 or design mismatch is infrastructure-invalid and licenses repair/resume only.
 Communication is secondary and must be reported in every valid branch.
+
+### V6 CPU shadow plan (frozen before discovery completion, 2026-08-03)
+
+Validate the discovery artifact before inspecting or interpreting its scores:
+`python3 validate_v2.py --eng results/eng_optimized_external_v6_event_structure_router_v58_seeds107108.jsonl`.
+For a valid artifact, compute paired hidden-success wins and losses for ToM
+against each control on identical task/seed pairs, plus success and mean
+communication by method. The success branch is frozen seeds 109/110 on the
+unchanged V6 phase, tasks, degradation schedule, methods, model, prompts,
+parser, budgets, visible CI, and hidden tests. Its separate artifact is
+`eng_optimized_external_v6_event_structure_router_frozen_v59_seeds109110.jsonl`;
+the validator accepts that complete cohort but rejects mixed or partial
+cohorts. Only the pre-registered two-control paired gate can enqueue it.
+
+The failure branch performs a descriptive table by task, hidden degraded
+actor, and recorded failure category, then stops the V6 claim. It does not
+enqueue a successor unless that table supports a separately preregistered
+mechanism-level hypothesis; it never changes prompts or tasks based on the
+inspected answers. Infrastructure-invalid output permits only repair and
+resume of the frozen 107/108 cohort. If the success branch is licensed, sync
+the committed tree to a fresh WSL worktree and submit exactly once with
+`/root/bin/win-gpu-submit social-moe 45 10800 -- bash -lc '<frozen-worktree command>'`.
