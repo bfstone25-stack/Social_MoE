@@ -109,24 +109,30 @@ def test_v3_frozen_design_requires_exact_cartesian_rows():
 
 
 def test_v4_transition_design_requires_frozen_seed_cohort():
-    rows = [
-        {
-            "phase": "optimized_external_v4_transition_router",
-            "method": method, "task": task, "seed": seed, "dropout": -4.0,
-        }
-        for method in (
-            "social_moe_optimized_tom", "social_moe_optimized_no_tom",
-            "social_moe_optimized_fixed",
-        )
-        for task in (
-            "ext13_balance_events", "ext14_state_path", "ext15_inventory",
-            "ext16_access_log",
-        )
-        for seed in (97, 98)
-    ]
+    def cohort_rows(seeds):
+        return [
+            {
+                "phase": "optimized_external_v4_transition_router",
+                "method": method, "task": task, "seed": seed, "dropout": -4.0,
+            }
+            for method in (
+                "social_moe_optimized_tom", "social_moe_optimized_no_tom",
+                "social_moe_optimized_fixed",
+            )
+            for task in (
+                "ext13_balance_events", "ext14_state_path", "ext15_inventory",
+                "ext16_access_log",
+            )
+            for seed in seeds
+        ]
+
+    rows = cohort_rows((97, 98))
     assert validate_frozen_eng_design(rows) == []
+    assert validate_frozen_eng_design(cohort_rows((99, 100))) == []
     rows.pop()
     assert validate_frozen_eng_design(rows)
+    assert validate_frozen_eng_design(cohort_rows((97, 100)))
+    assert validate_frozen_eng_design(cohort_rows((101, 102)))
 
 
 def test_validate_soc_checks_manifest_hash_and_record_alignment():

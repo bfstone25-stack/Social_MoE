@@ -113,12 +113,22 @@ def validate_v4_frozen_design(rows):
         return []
     methods = {"social_moe_optimized_tom", "social_moe_optimized_no_tom", "social_moe_optimized_fixed"}
     tasks = {"ext13_balance_events", "ext14_state_path", "ext15_inventory", "ext16_access_log"}
-    expected = {(phase, method, task, seed) for method in methods for task in tasks for seed in (97, 98)}
+    allowed_seed_cohorts = ({97, 98}, {99, 100})
+    observed_seeds = {row.get("seed") for row in phase_rows}
+    cohort = next(
+        (candidate for candidate in allowed_seed_cohorts if observed_seeds == candidate),
+        None,
+    )
+    expected = {
+        (phase, method, task, seed)
+        for method in methods for task in tasks for seed in (cohort or set())
+    }
     actual = {tuple(row.get(key) for key in ("phase", "method", "task", "seed")) for row in phase_rows}
     errors = []
     if actual != expected or len(phase_rows) != len(expected):
         errors.append(
-            f"{phase}: expected exact frozen 24-row seeds 97/98 design; "
+            f"{phase}: expected exact frozen 24-row seed cohort 97/98 or 99/100; "
+            f"observed_seeds={sorted(observed_seeds, key=str)}; "
             f"missing={len(expected - actual)} unexpected={len(actual - expected)} rows={len(phase_rows)}"
         )
     if any(row.get("dropout") != -4.0 for row in phase_rows):

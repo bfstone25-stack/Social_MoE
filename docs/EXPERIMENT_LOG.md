@@ -1452,3 +1452,29 @@ frozen task/code hashes, both actor identities in every method/task block, and
 more wins than losses against both no-ToM and fixed routing. Communication is
 secondary. Passing licenses one frozen replication; failure triggers
 task/actor subtype reporting and stops this transfer claim without tuning.
+
+### V4 transition gate passed; frozen replication (2026-08-03)
+
+The seeds 97/98 artifact completed 24/24 and passed the fail-closed ENG audit:
+episode keys are unique, hashes and hidden outcomes are consistent, no
+transport error is present, and the exact frozen V4 design is represented.
+Optimized ToM scored 4/8 versus 3/8 for both no-ToM and fixed routing. Against
+each control, ToM had one paired hidden-success win and no loss, so both
+pre-registered primary gates pass. Mean communication was 805.125 tokens for
+ToM and 665.5 for each control; this secondary endpoint is adverse and does
+not condition the quality decision.
+
+Before replication output, freeze seeds 99/100 on the unchanged
+`EXTERNAL_TASKS_V4` tasks, silent-degradation schedule, balanced hidden actor
+identity, model, prompts, methods, parser, budgets, visible CI, hidden tests,
+and success criteria. Write the 24 rows to a new artifact and validate with
+`python validate_v2.py --eng <artifact>`. Replication success requires ToM to
+have more paired hidden-success wins than losses against both no-ToM and fixed
+routing. If both comparisons pass, report a replicated transition-suite
+effect only for this artificial silent-degradation scope and next design an
+independently specified robustness suite. If either comparison ties or fails,
+report task/actor subtypes and stop the V4 transfer claim without tuning on
+inspected answers. Any transport/server error, incomplete cohort, hash/outcome
+inconsistency, or design mismatch is infrastructure-invalid and licenses only
+repair and resume. Communication remains secondary and is reported regardless
+of the quality branch.
