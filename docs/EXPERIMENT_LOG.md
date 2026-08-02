@@ -1529,3 +1529,27 @@ without tuning on inspected answers. Any incomplete cohort, transport/server
 error, hash/outcome inconsistency, actor-imbalance, or design mismatch is
 infrastructure-invalid and licenses repair/resume only. Communication remains
 secondary and is reported regardless of branch.
+
+### V5 frozen replication passed; independent-suite blocker (2026-08-03)
+
+The seeds 105/106 artifact completed 24/24 with no transport error and passed
+the repaired fail-closed ENG audit. The validator initially rejected every row
+because it encoded only the discovery cohort 103/104; commit `b96badc` adds the
+pre-registered 105/106 cohort while continuing to reject incomplete or mixed
+cohorts. Optimized ToM scored 5/8 versus 3/8 for both no-ToM and fixed routing.
+The paired gates passed: ToM had two wins and no losses against no-ToM, and
+three wins and one loss against fixed routing. Mean communication was 822.625
+tokens for ToM, 798.0 for no-ToM, and 729.875 for fixed routing, so the
+secondary communication endpoint is adverse.
+
+This replicates only a guarded-transition quality effect under the artificial
+silent-degradation setup. It does not establish clean-condition or paper-level
+superiority. The next scientifically justified arm is an independently
+specified robustness suite with novel APIs and transition structures not
+selected from V5 outputs. No such frozen V6 task cohort, hidden tests, hash
+gate, or CPU test coverage exists yet. Because the one implementation cycle in
+this wake was required to repair and test the fail-closed validator, no V6 job
+is registered or queued. The next CPU action is to construct and test that
+suite before model output, then preregister exactly one discovery cohort with
+the same gold-blind three-arm paired gate; answer-conditioned prompt changes
+and another V5 rerun remain prohibited.
