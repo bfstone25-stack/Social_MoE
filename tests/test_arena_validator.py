@@ -84,22 +84,28 @@ def test_validate_expert_accepts_v3_external_task():
 
 
 def test_v3_frozen_design_requires_exact_cartesian_rows():
-    rows = [
-        {
-            "phase": "optimized_external_v3_gold_blind_router",
-            "method": method, "task": task, "seed": seed, "dropout": -4.0,
-        }
-        for method in (
-            "social_moe_optimized_tom",
-            "social_moe_optimized_no_tom",
-            "social_moe_optimized_fixed",
-        )
-        for task in ("ext09_runs", "ext10_paths", "ext11_windows", "ext12_index")
-        for seed in (91, 92)
-    ]
+    def cohort_rows(seeds):
+        return [
+            {
+                "phase": "optimized_external_v3_gold_blind_router",
+                "method": method, "task": task, "seed": seed, "dropout": -4.0,
+            }
+            for method in (
+                "social_moe_optimized_tom",
+                "social_moe_optimized_no_tom",
+                "social_moe_optimized_fixed",
+            )
+            for task in ("ext09_runs", "ext10_paths", "ext11_windows", "ext12_index")
+            for seed in seeds
+        ]
+
+    rows = cohort_rows((91, 92))
     assert validate_frozen_eng_design(rows) == []
+    assert validate_frozen_eng_design(cohort_rows((93, 94))) == []
     rows.pop()
     assert validate_frozen_eng_design(rows)
+    assert validate_frozen_eng_design(cohort_rows((91, 94)))
+    assert validate_frozen_eng_design(cohort_rows((95, 96)))
 
 
 def test_validate_soc_checks_manifest_hash_and_record_alignment():

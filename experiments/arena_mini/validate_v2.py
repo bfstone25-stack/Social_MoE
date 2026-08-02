@@ -76,18 +76,28 @@ def validate_frozen_eng_design(rows):
         "social_moe_optimized_fixed",
     }
     tasks = {"ext09_runs", "ext10_paths", "ext11_windows", "ext12_index"}
+    # Discovery and its frozen replication are separate preregistered cohorts.
+    # Accept either complete cohort, but fail closed on partial/mixed cohorts or
+    # any later seed that has not been registered here before model output.
+    allowed_seed_cohorts = ({91, 92}, {93, 94})
+    observed_seeds = {row.get("seed") for row in phase_rows}
+    cohort = next(
+        (candidate for candidate in allowed_seed_cohorts if observed_seeds == candidate),
+        None,
+    )
     expected = {
         (phase, method, task, seed)
-        for method in methods for task in tasks for seed in (91, 92)
+        for method in methods for task in tasks for seed in (cohort or set())
     }
     actual = {
         tuple(row.get(key) for key in ("phase", "method", "task", "seed"))
         for row in phase_rows
     }
     errors = []
-    if actual != expected or len(phase_rows) != len(expected):
+    if cohort is None or actual != expected or len(phase_rows) != len(expected):
         errors.append(
-            f"{phase}: expected exact 24-row frozen design; "
+            f"{phase}: expected exact 24-row frozen design for seed cohort "
+            f"91/92 or 93/94; observed_seeds={sorted(observed_seeds, key=str)}; "
             f"missing={len(expected - actual)} unexpected={len(actual - expected)} "
             f"rows={len(phase_rows)}"
         )
