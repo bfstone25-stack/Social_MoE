@@ -68,6 +68,19 @@ def test_validate_expert_accepts_registered_wording_variant():
     assert validate_expert([row]) == []
 
 
+def test_validate_expert_accepts_v3_external_task():
+    code = "def run_lengths(xs):\n    return []\n"
+    row = {
+        "phase": "optimized_external_v3_gold_blind_router",
+        "method": "social_moe_optimized_tom", "task": "ext09_runs", "seed": 91,
+        "visible_success": False, "generalization_success": False,
+        "hidden_pass": None, "hidden_failure": False,
+        "suspected_test_overfit": False, "final_code": code,
+        "final_code_sha256": hashlib.sha256(code.encode()).hexdigest(),
+    }
+    assert validate_expert([row]) == []
+
+
 def test_validate_soc_checks_manifest_hash_and_record_alignment():
     items = [{"id": "x", "kind": "norm", "answer": "A"}]
     manifest = {"items": items, "items_sha256": hashlib.sha256(

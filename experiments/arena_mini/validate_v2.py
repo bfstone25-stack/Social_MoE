@@ -6,11 +6,11 @@ import os
 
 try:
     from .eng_tasks import TASKS
-    from .external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2
+    from .external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2, EXTERNAL_TASKS_V3
     from .methods import cng_violates
 except ImportError:  # pragma: no cover - direct script use on WSL
     from eng_tasks import TASKS
-    from external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2
+    from external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2, EXTERNAL_TASKS_V3
     from methods import cng_violates
 
 
@@ -21,7 +21,10 @@ def load_jsonl(path):
 
 def validate_expert(rows):
     errors, seen = [], set()
-    task_by_id = {task["id"]: task for task in [*TASKS, *EXTERNAL_TASKS, *EXTERNAL_TASKS_V2]}
+    task_by_id = {
+        task["id"]: task
+        for task in [*TASKS, *EXTERNAL_TASKS, *EXTERNAL_TASKS_V2, *EXTERNAL_TASKS_V3]
+    }
     for index, row in enumerate(rows, 1):
         if "error" in row:
             errors.append(f"row {index}: transport/server error: {row['error']}")
