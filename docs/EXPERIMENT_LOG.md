@@ -1401,3 +1401,32 @@ replication on new seeds without changing tasks or thresholds; failure blocks
 a belief-specific claim and triggers task/actor subtype reporting, not prompt
 tuning. This artificial fault gate supports only gold-blind adaptive routing
 under the tested silent-degradation scope.
+
+### V3 gold-blind router gate passed; frozen replication (2026-08-03)
+
+The seeds 91/92 artifact completed 24/24 and passed the fail-closed ENG audit:
+episode keys are unique, the frozen V3 task/code hashes and hidden outcomes are
+consistent, both silent-degradation identities are represented in every
+method/task block, and no transport error is present. Optimized ToM scored 7/8,
+optimized no-ToM 4/8, and the outcome-independent fixed router 4/8. Against
+no-ToM, ToM had four paired hidden-success wins and one loss; against fixed
+routing it had three wins and no losses. Both pre-registered primary gates pass.
+Mean communication was 476.375 tokens for ToM, 576.375 for no-ToM, and 562.5
+for fixed routing; communication remains descriptive and does not condition the
+quality decision.
+
+Before replication output, freeze seeds 93/94 on the unchanged
+`EXTERNAL_TASKS_V3` tasks, silent-degradation schedule, balanced hidden actor
+identity, model, prompts, methods, parser, visible CI, hidden tests, and success
+criteria. Run the same three arms as
+`optimized_external_v3_gold_blind_router` into a new artifact. Require 24
+unique rows, zero transport errors, unchanged task/code hashes, and both
+degraded identities in every method/task block. Replication success requires
+ToM to have more paired hidden-success wins than losses against both no-ToM and
+the fixed router. If both comparisons pass, report a replicated gold-blind
+adaptive-routing effect only for this artificial silent-degradation scope and
+next design a novel-form robustness suite; do not infer clean-condition or
+paper-level superiority. If either comparison ties or fails, report the
+task/actor subtypes and stop the belief-specific V3 claim without tuning on
+these answers. Infrastructure-invalid rows license repair/resume only and do
+not select a scientific branch.
