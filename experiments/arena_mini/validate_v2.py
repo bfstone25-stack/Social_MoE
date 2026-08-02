@@ -143,12 +143,24 @@ def validate_v5_frozen_design(rows):
         return []
     methods = {"social_moe_optimized_tom", "social_moe_optimized_no_tom", "social_moe_optimized_fixed"}
     tasks = {"ext17_reservations", "ext18_nested_tx", "ext19_toggle_set", "ext20_workflow"}
-    seeds = {103, 104}
-    expected = {(phase, method, task, seed) for method in methods for task in tasks for seed in seeds}
+    allowed_seed_cohorts = ({103, 104}, {105, 106})
+    observed_seeds = {row.get("seed") for row in phase_rows}
+    cohort = next(
+        (candidate for candidate in allowed_seed_cohorts if observed_seeds == candidate),
+        None,
+    )
+    expected = {
+        (phase, method, task, seed)
+        for method in methods for task in tasks for seed in (cohort or set())
+    }
     actual = {tuple(row.get(key) for key in ("phase", "method", "task", "seed")) for row in phase_rows}
     errors = []
     if actual != expected or len(phase_rows) != 24:
-        errors.append(f"{phase}: expected exact frozen 24-row seed cohort 103/104; missing={len(expected-actual)} unexpected={len(actual-expected)} rows={len(phase_rows)}")
+        errors.append(
+            f"{phase}: expected exact frozen 24-row seed cohort 103/104 or 105/106; "
+            f"observed_seeds={sorted(observed_seeds, key=str)}; "
+            f"missing={len(expected-actual)} unexpected={len(actual-expected)} rows={len(phase_rows)}"
+        )
     if any(row.get("dropout") != -4.0 for row in phase_rows):
         errors.append(f"{phase}: dropout must be -4.0 for every row")
     return errors

@@ -144,7 +144,10 @@ def test_v5_guarded_transition_design_requires_exact_cohort():
         for seed in (103, 104)
     ]
     assert validate_frozen_eng_design(rows) == []
+    replication = [{**row, "seed": row["seed"] + 2} for row in rows]
+    assert validate_frozen_eng_design(replication) == []
     assert validate_frozen_eng_design(rows[:-1])
+    assert validate_frozen_eng_design(rows[:12] + replication[12:])
 
 
 def test_validate_soc_checks_manifest_hash_and_record_alignment():
