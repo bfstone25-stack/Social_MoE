@@ -135,6 +135,18 @@ def test_v4_transition_design_requires_frozen_seed_cohort():
     assert validate_frozen_eng_design(cohort_rows((101, 102)))
 
 
+def test_v5_guarded_transition_design_requires_exact_cohort():
+    rows = [
+        {"phase": "optimized_external_v5_guarded_transition_router", "method": method,
+         "task": task, "seed": seed, "dropout": -4.0}
+        for method in ("social_moe_optimized_tom", "social_moe_optimized_no_tom", "social_moe_optimized_fixed")
+        for task in ("ext17_reservations", "ext18_nested_tx", "ext19_toggle_set", "ext20_workflow")
+        for seed in (103, 104)
+    ]
+    assert validate_frozen_eng_design(rows) == []
+    assert validate_frozen_eng_design(rows[:-1])
+
+
 def test_validate_soc_checks_manifest_hash_and_record_alignment():
     items = [{"id": "x", "kind": "norm", "answer": "A"}]
     manifest = {"items": items, "items_sha256": hashlib.sha256(

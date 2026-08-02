@@ -1478,3 +1478,28 @@ inspected answers. Any transport/server error, incomplete cohort, hash/outcome
 inconsistency, or design mismatch is infrastructure-invalid and licenses only
 repair and resume. Communication remains secondary and is reported regardless
 of the quality branch.
+
+### V4 replication passed; V5 guarded-transition robustness pre-registration (2026-08-03)
+
+The frozen seeds 99/100 artifact completed 24/24 and passed the fail-closed
+ENG audit. Optimized ToM scored 5/8 versus 4/8 for both no-ToM and fixed
+routing. Against each control, ToM had two paired wins and one loss, so both
+pre-registered replication gates pass. This replicates only a small net
+quality effect under artificial silent degradation; it does not establish
+clean-condition or paper-level superiority.
+
+Before any V5 output, freeze four independently specified guarded-transition
+APIs (`EXTERNAL_TASKS_V5`) and seeds 103/104. They cover capacity-constrained
+reservations, zero-preserving transactions, idempotent feature toggles, and
+guarded workflow traversal. None was selected from V4 answers. Keep the model,
+prompts, budgets, parser, visible-CI evidence, balanced hidden degraded actor,
+and three router arms unchanged. Require exactly 24 unique rows, zero
+transport errors, frozen task/code hashes, both actor identities in every
+method/task block, and `dropout == -4.0`.
+
+The primary gate remains paired hidden success: ToM must have more wins than
+losses against both no-ToM and fixed routing. Communication is secondary and
+must be reported regardless. Passing licenses one frozen new-seed replication;
+tying or failing either comparison stops this guarded-transition claim and
+triggers task/actor subtype reporting without answer-conditioned prompt or
+task changes. Infrastructure-invalid rows license repair/resume only.

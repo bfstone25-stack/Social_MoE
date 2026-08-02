@@ -77,3 +77,13 @@ def test_v4_transition_phase_is_frozen_and_novel(monkeypatch):
         "ext13_balance_events", "ext14_state_path", "ext15_inventory", "ext16_access_log",
     }
     assert {row[6] for row in rows} == {-4.0}
+
+
+def test_v5_guarded_transition_phase_is_frozen_and_novel(monkeypatch):
+    monkeypatch.setattr("experiments.arena_mini.run_eng.SEEDS", [103, 104])
+    rows = episodes("optimized_external_v5_guarded_transition_router")
+    assert len(rows) == 24
+    assert {row[4]["id"] for row in rows} == {
+        "ext17_reservations", "ext18_nested_tx", "ext19_toggle_set", "ext20_workflow",
+    }
+    assert {row[6] for row in rows} == {-4.0}

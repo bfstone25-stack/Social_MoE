@@ -15,12 +15,12 @@ import time
 try:  # Package import for analysis/CI; direct-script fallback for GPU runs.
     from .backbone import LLM
     from .eng_tasks import TASKS
-    from .external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2, EXTERNAL_TASKS_V3, EXTERNAL_TASKS_V4
+    from .external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2, EXTERNAL_TASKS_V3, EXTERNAL_TASKS_V4, EXTERNAL_TASKS_V5
     from .methods import ABLATIONS, METHODS
 except ImportError:  # pragma: no cover - exercised by `python run_eng.py`
     from backbone import LLM
     from eng_tasks import TASKS
-    from external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2, EXTERNAL_TASKS_V3, EXTERNAL_TASKS_V4
+    from external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2, EXTERNAL_TASKS_V3, EXTERNAL_TASKS_V4, EXTERNAL_TASKS_V5
     from methods import ABLATIONS, METHODS
 
 # v2: 全部可用环境变量覆盖,供缩放梯队/专家臂复用同一个 runner
@@ -562,6 +562,16 @@ def episodes(phase):
         )
         for name, flags in configs:
             for t in EXTERNAL_TASKS_V4:
+                for s in SEEDS:
+                    eps.append((phase, name, METHODS["social_moe"], flags, t, s, -4.0))
+    elif phase == "optimized_external_v5_guarded_transition_router":
+        configs = (
+            ("social_moe_optimized_tom", {"rmoe": False, "planner": False, "critic": False}),
+            ("social_moe_optimized_no_tom", {"rmoe": False, "planner": False, "critic": False, "tom": False}),
+            ("social_moe_optimized_fixed", {"rmoe": False, "planner": False, "critic": False, "tom": False, "gold_blind_fixed": True}),
+        )
+        for name, flags in configs:
+            for t in EXTERNAL_TASKS_V5:
                 for s in SEEDS:
                     eps.append((phase, name, METHODS["social_moe"], flags, t, s, -4.0))
     elif phase == "expert_tom_confirm":

@@ -6,11 +6,11 @@ import os
 
 try:
     from .eng_tasks import TASKS
-    from .external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2, EXTERNAL_TASKS_V3, EXTERNAL_TASKS_V4
+    from .external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2, EXTERNAL_TASKS_V3, EXTERNAL_TASKS_V4, EXTERNAL_TASKS_V5
     from .methods import cng_violates
 except ImportError:  # pragma: no cover - direct script use on WSL
     from eng_tasks import TASKS
-    from external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2, EXTERNAL_TASKS_V3, EXTERNAL_TASKS_V4
+    from external_tasks import EXTERNAL_TASKS, EXTERNAL_TASKS_V2, EXTERNAL_TASKS_V3, EXTERNAL_TASKS_V4, EXTERNAL_TASKS_V5
     from methods import cng_violates
 
 
@@ -23,7 +23,7 @@ def validate_expert(rows):
     errors, seen = [], set()
     task_by_id = {
         task["id"]: task
-        for task in [*TASKS, *EXTERNAL_TASKS, *EXTERNAL_TASKS_V2, *EXTERNAL_TASKS_V3, *EXTERNAL_TASKS_V4]
+        for task in [*TASKS, *EXTERNAL_TASKS, *EXTERNAL_TASKS_V2, *EXTERNAL_TASKS_V3, *EXTERNAL_TASKS_V4, *EXTERNAL_TASKS_V5]
     }
     for index, row in enumerate(rows, 1):
         if "error" in row:
@@ -110,7 +110,7 @@ def validate_v4_frozen_design(rows):
     phase = "optimized_external_v4_transition_router"
     phase_rows = [row for row in rows if row.get("phase") == phase]
     if not phase_rows:
-        return []
+        return validate_v5_frozen_design(rows)
     methods = {"social_moe_optimized_tom", "social_moe_optimized_no_tom", "social_moe_optimized_fixed"}
     tasks = {"ext13_balance_events", "ext14_state_path", "ext15_inventory", "ext16_access_log"}
     allowed_seed_cohorts = ({97, 98}, {99, 100})
@@ -131,6 +131,24 @@ def validate_v4_frozen_design(rows):
             f"observed_seeds={sorted(observed_seeds, key=str)}; "
             f"missing={len(expected - actual)} unexpected={len(actual - expected)} rows={len(phase_rows)}"
         )
+    if any(row.get("dropout") != -4.0 for row in phase_rows):
+        errors.append(f"{phase}: dropout must be -4.0 for every row")
+    return errors + validate_v5_frozen_design(rows)
+
+
+def validate_v5_frozen_design(rows):
+    phase = "optimized_external_v5_guarded_transition_router"
+    phase_rows = [row for row in rows if row.get("phase") == phase]
+    if not phase_rows:
+        return []
+    methods = {"social_moe_optimized_tom", "social_moe_optimized_no_tom", "social_moe_optimized_fixed"}
+    tasks = {"ext17_reservations", "ext18_nested_tx", "ext19_toggle_set", "ext20_workflow"}
+    seeds = {103, 104}
+    expected = {(phase, method, task, seed) for method in methods for task in tasks for seed in seeds}
+    actual = {tuple(row.get(key) for key in ("phase", "method", "task", "seed")) for row in phase_rows}
+    errors = []
+    if actual != expected or len(phase_rows) != 24:
+        errors.append(f"{phase}: expected exact frozen 24-row seed cohort 103/104; missing={len(expected-actual)} unexpected={len(actual-expected)} rows={len(phase_rows)}")
     if any(row.get("dropout") != -4.0 for row in phase_rows):
         errors.append(f"{phase}: dropout must be -4.0 for every row")
     return errors
