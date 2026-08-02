@@ -1381,6 +1381,23 @@ and replication artifacts. No further same-suite GPU run is licensed. A
 belief-specific successor requires a separately frozen failure environment in
 which the failed actor or recovery target cannot be identified from the fixed
 failure schedule alone, together with an outcome-independent router gate and
-new surface forms. That suite and its leakage checks do not yet exist, so this
-is the exact CPU-side blocker; no experiment is enqueued merely to occupy the
-GPU.
+new surface forms. The V3 gate below resolves that CPU-side blocker.
+
+### Pre-registration: V3 gold-blind router gate (2026-08-03)
+
+Before any V3 model output, freeze four novel APIs (`EXTERNAL_TASKS_V3`), seeds
+91/92, and persistent silent degradation of one implementation actor. The
+degraded identity is balanced by seed parity and is not exposed in prompts,
+flags, task text, or router state. Unlike explicit dropout, transport succeeds;
+only visible CI supplies outcome evidence. Compare optimized ToM, optimized
+no-ToM, and an outcome-independent fixed router whose choice derives only from
+public task identity. Hidden tests remain unseen and determine success.
+
+Require 24 unique rows, zero transport errors, unchanged code/task hashes, and
+both degraded identities in every method/task block. The primary gate is
+paired hidden success: ToM must have more wins than losses against both
+controls. Report communication separately. Passing licenses one frozen
+replication on new seeds without changing tasks or thresholds; failure blocks
+a belief-specific claim and triggers task/actor subtype reporting, not prompt
+tuning. This artificial fault gate supports only gold-blind adaptive routing
+under the tested silent-degradation scope.

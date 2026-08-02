@@ -101,6 +101,11 @@ class Dropout:
         self.first_drop_round = None
         self._det_fired = False
         self._failed_actor = None
+        if rate == -4:
+            self._failed_actor = "coder_a" if seed % 2 == 0 else "coder_b"
+
+    def degraded(self, actor) -> bool:
+        return self.rate == -4 and actor == self._failed_actor
 
     def down(self, rnd: int, implementation: bool = False, actor=None) -> bool:
         if self.rate == -3:
@@ -364,6 +369,7 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
     flags = flags or {}
     tom = flags.get("tom", True)          # ToM 信念追踪 + 专家重路由
     static_failover = flags.get("static_failover", False)
+    gold_blind_fixed = flags.get("gold_blind_fixed", False)
     tom_reroute_policy = flags.get("tom_reroute_policy", "immediate")
     cng = flags.get("cng", True)          # 宪法规范否决
     decbus = flags.get("decbus", True)    # 话题订阅 + 黑板(否则广播全历史)
@@ -429,6 +435,8 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
     active = "coder_a"
     if rmoe and not any(k in task["spec"] for k in STRINGY):
         active = "coder_b"
+    if gold_blind_fixed:
+        active = "coder_a" if sum(map(ord, task["id"])) % 2 == 0 else "coder_b"
     if tom:
         beliefs[active] += 0.05   # 门控选择作为 ToM 先验的轻微加成
     for rnd in range(1, MAX_ROUNDS + 1):
@@ -455,6 +463,8 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
         new_code = extract_code(out)
         if new_code:
             code = new_code
+        if drop.degraded(active):
+            code = "def __degraded_submission__():\n    return None"
 
         # --- CNG 硬否决: 疑似硬编码 → 打回重写一次 ---
         if cng and code and cng_violates(code, task):
@@ -487,6 +497,9 @@ def social_moe(task, seed, llm, dropout_rate=0.0, flags=None):
                     "visible_success" if success else "visible_failure")
                 route_history[-1]["beliefs_after"] = dict(beliefs)
                 route_history[-1]["visible_failures_after"] = dict(visible_failures)
+            elif gold_blind_fixed:
+                route_history[-1]["outcome"] = (
+                    "visible_success" if success else "visible_failure")
             if success:
                 break
             if critic and not drop.down(rnd):

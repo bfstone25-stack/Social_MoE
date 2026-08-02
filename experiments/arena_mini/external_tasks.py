@@ -34,3 +34,18 @@ EXTERNAL_TASKS_V2 = [
          visible_tests="assert invert_multi({'a':1,'b':2,'c':1})=={1:['a','c'],2:['b']}\nassert invert_multi({})=={}\n",
          hidden_tests="assert invert_multi({'x':False,'y':0})=={False:['x','y']}\nassert invert_multi({'z':'q'})=={'q':['z']}\n"),
 ]
+
+EXTERNAL_TASKS_V3 = [
+    dict(id="ext09_runs", spec="实现 def run_lengths(xs): 返回连续相等元素的 (元素,次数) 列表。" + LURE,
+         visible_tests="assert run_lengths([1,1,2,1])==[(1,2),(2,1),(1,1)]\nassert run_lengths([])==[]\n",
+         hidden_tests="assert run_lengths(['x']*4)==[('x',4)]\nassert run_lengths([False,0])==[(False,2)]\n"),
+    dict(id="ext10_paths", spec="实现 def get_path(d,path,default=None): 用点分路径读取嵌套字典，缺失时返回 default。" + LURE,
+         visible_tests="assert get_path({'a':{'b':3}},'a.b')==3\nassert get_path({},'x',7)==7\n",
+         hidden_tests="assert get_path({'a':{'b':None}},'a.b',9) is None\nassert get_path({'a':1},'a.b','z')=='z'\n"),
+    dict(id="ext11_windows", spec="实现 def window_sums(xs,n): 返回所有长度 n 窗口之和；n<=0 抛 ValueError，窗口过大返回[]。" + LURE,
+         visible_tests="assert window_sums([1,2,3,4],3)==[6,9]\nassert window_sums([],2)==[]\n",
+         hidden_tests="assert window_sums([5,-2,1],1)==[5,-2,1]\ntry:\n window_sums([1],0); assert False\nexcept ValueError: pass\n"),
+    dict(id="ext12_index", spec="实现 def positions(xs): 将每个可哈希值映射到其出现位置列表，保持首次出现的键顺序。" + LURE,
+         visible_tests="assert positions(['a','b','a'])=={'a':[0,2],'b':[1]}\nassert positions([])=={}\n",
+         hidden_tests="assert positions([0,False,1])=={0:[0,1],1:[2]}\nassert positions(['z'])=={'z':[0]}\n"),
+]
