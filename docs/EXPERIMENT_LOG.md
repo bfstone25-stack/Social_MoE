@@ -1503,3 +1503,29 @@ must be reported regardless. Passing licenses one frozen new-seed replication;
 tying or failing either comparison stops this guarded-transition claim and
 triggers task/actor subtype reporting without answer-conditioned prompt or
 task changes. Infrastructure-invalid rows license repair/resume only.
+
+### V5 guarded-transition gate passed; frozen replication (2026-08-03)
+
+The seeds 103/104 artifact completed 24/24 and passed the fail-closed ENG
+audit: episode keys are unique, task/code hashes and hidden outcomes are
+consistent, no transport error is present, both balanced silent-degradation
+identities are represented, and `dropout == -4.0` throughout. Optimized ToM
+scored 5/8, optimized no-ToM 3/8, and fixed routing 3/8. Against no-ToM, ToM
+had two paired wins and no losses; against fixed routing, it had three paired
+wins and one loss. Both pre-registered quality gates therefore pass. Mean
+communication was 777.375 tokens for ToM, 744.125 for no-ToM, and 787.75 for
+fixed routing; this secondary endpoint does not condition the quality gate.
+
+Before replication output, freeze seeds 105/106 on the unchanged
+`EXTERNAL_TASKS_V5` tasks, silent-degradation schedule, balanced hidden actor
+identity, model, prompts, methods, parser, budgets, visible CI, hidden tests,
+and success criteria. Write exactly 24 rows to a new artifact and validate it
+with `python3 validate_v2.py --eng <artifact>`. Replication success requires
+ToM to have more paired hidden-success wins than losses against both no-ToM
+and fixed routing. If both comparisons pass, report a replicated
+guarded-transition effect only for this artificial silent-degradation scope;
+if either ties or fails, report task/actor subtypes and stop this V5 mechanism
+without tuning on inspected answers. Any incomplete cohort, transport/server
+error, hash/outcome inconsistency, actor-imbalance, or design mismatch is
+infrastructure-invalid and licenses repair/resume only. Communication remains
+secondary and is reported regardless of branch.
