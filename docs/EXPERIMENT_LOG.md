@@ -1599,3 +1599,31 @@ inspected answers. Infrastructure-invalid output permits only repair and
 resume of the frozen 107/108 cohort. If the success branch is licensed, sync
 the committed tree to a fresh WSL worktree and submit exactly once with
 `/root/bin/win-gpu-submit social-moe 45 10800 -- bash -lc '<frozen-worktree command>'`.
+
+### V6 event-structure gate failed; replication blocked (2026-08-03)
+
+The seeds 107/108 discovery artifact completed 24/24 and passed the fail-closed
+ENG validator with zero transport errors. On the pre-registered hidden
+generalization endpoint, optimized ToM, optimized no-ToM, and gold-blind fixed
+routing each scored 1/8. ToM had one paired win and one loss against each
+control. The pre-registered requirement was strictly more wins than losses
+against both controls, so both comparisons fail and seeds 109/110 are not
+licensed or queued. The initially recorded 3/8, 2/8, and 3/8 counts were the
+visible-test `success` field rather than hidden generalization and must not be
+used for the gate. Mean communication was 741.25 tokens for ToM, 775.5 for
+no-ToM, and 663.5 for fixed routing; the secondary endpoint does not change the
+decision.
+
+Hidden success is sparse and distributed across different APIs: ToM succeeds
+only on dependency readiness seed 108, no-ToM only on event deduplication seed
+107, and fixed routing only on expiring sessions seed 108. By the frozen
+degradation schedule (even seed degrades `coder_a`, odd seed degrades
+`coder_b`), ToM and fixed routing each succeed 1/4 with degraded `coder_a` and
+0/4 with degraded `coder_b`, while no-ToM shows the reverse. Recorded failures
+across the three arms are dominated by visible name errors (12), with four
+visible-test failures and five cases that pass visible tests but fail hidden
+tests. With only two seeds and mutually different isolated successes, this
+subtype table does not identify an outcome-independent mechanism change. The
+exact blocker is therefore both tied paired gates plus insufficient evidence
+to preregister a non-answer-conditioned successor. The V6 event-structure
+claim stops here; no same-suite rerun or prompt tuning is allowed.
