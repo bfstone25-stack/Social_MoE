@@ -14,7 +14,7 @@ HOME_DIR="${HOME:-/root}"
 if [ -d "$HOME_DIR/projects/apps-suite/ops" ]; then
   DEFAULT_QUEUE_FILE="$HOME_DIR/projects/apps-suite/ops/queue.txt"
 else
-  DEFAULT_QUEUE_FILE="$HOME_DIR/Projects/apps-suite/ops/queue.txt"
+  DEFAULT_QUEUE_FILE="$HOME_DIR/Products/ops/queue.txt"
 fi
 QUEUE_FILE="${GPU_QUEUE_FILE:-$DEFAULT_QUEUE_FILE}"
 LEASE_MINUTES="${1:-45}"
